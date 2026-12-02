@@ -195,3 +195,32 @@ test("own fridge goes to service support and keeps the expanded reference access
     page.getByRole("textbox", { name: "제조사·수리업체에 보낼 문구" }),
   ).toHaveValue(/보증 적용/);
 });
+
+test("the English US guide runs the California repair flow in the static demo", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/"))
+      requests.push(request.url());
+  });
+  await page.goto("/?lang=en");
+  await expect(page.getByLabel("State where you rent")).toHaveValue("CA");
+  await page
+    .getByRole("button", { name: "Check a repair problem", exact: true })
+    .click();
+  await page.getByRole("button", { name: /^No heat or hot water/ }).click();
+  await page
+    .getByRole("button", { name: "I’ve reported it", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Get my guide", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your next steps", exact: true }),
+  ).toBeVisible();
+  const originals = page.getByRole("region", {
+    name: "Read the official legal texts",
+  });
+  await expect(originals.locator('a[href*="1941.1"]')).toBeVisible();
+  await expect(originals.locator('a[href*="nysenate.gov"]')).toHaveCount(0);
+  expect(requests).toEqual([]);
+});

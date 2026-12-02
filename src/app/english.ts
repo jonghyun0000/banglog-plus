@@ -162,6 +162,21 @@ export const english: Readonly<Record<string, string>> = {
   "사용자가 전한 상대방 답변": "Reply as reported by you",
   "수리 전": "Before repair",
   "수리 후": "After repair",
+  "미국 세입자를 위한 집 수리 가이드": "Home repair guidance for U.S. renters",
+  "집에 문제가 생기면,": "Rental repairs.",
+  "어디에 알려야 할까요?": "What comes next?",
+  "증상과 집주인에게 알린 내용을 고르면,": "Tell us what happened.",
+  "다음에 할 일과 거주 주의 공식 자료를 확인할 수 있어요.":
+    "See next steps and resources for your state.",
+  "누수·곰팡이·난방·배수·퇴실 보증금":
+    "Leaks, mold, heating, drains and security deposits",
+  알릴지: "to notify",
+  무엇을: "What",
+  기록할지: "to record",
+  "우리 주의": "Your state’s",
+  "공식 자료": "resources",
+  "일반 안내이며, 법적 책임은 상황에 따라 달라요.":
+    "General guidance. Legal responsibility depends on the facts.",
   "전·월세 세입자를 위한 집 수리 가이드":
     "Home repair guidance for renters in Korea",
   "집 수리비,": "Home repairs.",
@@ -173,12 +188,12 @@ export const english: Readonly<Record<string, string>> = {
   "곰팡이·누수·보일러·벽지·장판·배수·옵션 제품":
     "Mold, leaks, boilers, flooring, drains, and appliances",
   "방로그에서 확인할 내용": "What you can do",
-  누구에게: "Find who",
+  누구에게: "Who",
   "수리 요청할지": "to contact",
   "비용 협의 전": "Check the facts",
   "확인할 근거": "before discussing costs",
-  집주인에게: "To the landlord",
-  "보낼 문구": "Message",
+  집주인에게: "Message your",
+  "보낼 문구": "landlord",
   "우리 집 수리 문제 확인하기": "Check a repair problem",
   "회원가입 없이 바로 확인할 수 있어요": "Start without an account",
   "AI 안내이며, 법적 판단을 확정하지 않아요.":

@@ -1,3 +1,4 @@
+import { IssueCard } from "../../components/ui/IssueCard";
 import { useLanguage } from "../../app/language";
 import { issueChoices } from "../../../shared/questions";
 import { lightingTitle } from "../../../shared/lighting";
@@ -6,65 +7,81 @@ import { Button, ArrowIcon, SectionTitle } from "../../components/ui/Elements";
 export function Home({
   onStart,
   onLighting,
+  region = "KR",
 }: {
   onStart: () => void;
   onLighting: () => void;
+  region?: "KR" | "US";
 }) {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
+  const us = region === "US";
+  const benefits = us
+    ? [
+        ["누구에게", "알릴지"],
+        ["무엇을", "기록할지"],
+        ["우리 주의", "공식 자료"],
+      ]
+    : [
+        ["누구에게", "수리 요청할지"],
+        ["비용 협의 전", "확인할 근거"],
+        ["집주인에게", "보낼 문구"],
+      ];
   return (
     <div className="home">
       <div className="home-copy">
         <p className="eyebrow home-audience">
-          {t("전·월세 세입자를 위한 집 수리 가이드")}
+          {t(
+            us
+              ? "미국 세입자를 위한 집 수리 가이드"
+              : "전·월세 세입자를 위한 집 수리 가이드",
+          )}
         </p>
         <h1 tabIndex={-1}>
-          {t("집 수리비,")}
+          {t(us ? "집에 문제가 생기면," : "집 수리비,")}
           <br />
-          {t("누가 부담하나요?")}
+          {t(us ? "어디에 알려야 할까요?" : "누가 부담하나요?")}
         </h1>
         <p className="home-description">
-          {t("증상 몇 가지를 고르면, 수리 요청부터")}
+          {t(
+            us
+              ? "증상과 집주인에게 알린 내용을 고르면,"
+              : "증상 몇 가지를 고르면, 수리 요청부터",
+          )}
           <br />
-          {t("비용 협의·집주인에게 보낼 문구까지 정리해요.")}
+          {t(
+            us
+              ? "다음에 할 일과 거주 주의 공식 자료를 확인할 수 있어요."
+              : "비용 협의·집주인에게 보낼 문구까지 정리해요.",
+          )}
         </p>
         <p className="home-issues">
-          {t("곰팡이·누수·보일러·벽지·장판·배수·옵션 제품")}
+          {t(
+            us
+              ? "누수·곰팡이·난방·배수·퇴실 보증금"
+              : "곰팡이·누수·보일러·벽지·장판·배수·옵션 제품",
+          )}
           {" · "}
           <button type="button" className="home-lighting" onClick={onLighting}>
             {t(lightingTitle)}
           </button>
         </p>
-        {language === "ko" && (
-          <section
-            className="home-benefits"
-            aria-label={t("방로그에서 확인할 내용")}
-          >
-            <div>
-              <span aria-hidden="true">01</span>
+        <section
+          className="home-benefits"
+          aria-label={t("방로그에서 확인할 내용")}
+        >
+          {benefits.map(([first, second], index) => (
+            <div key={first}>
+              <span aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+              </span>
               <strong>
-                {t("누구에게")}
+                {t(first)}
                 <br />
-                {t("수리 요청할지")}
+                {t(second)}
               </strong>
             </div>
-            <div>
-              <span aria-hidden="true">02</span>
-              <strong>
-                {t("비용 협의 전")}
-                <br />
-                {t("확인할 근거")}
-              </strong>
-            </div>
-            <div>
-              <span aria-hidden="true">03</span>
-              <strong>
-                {t("집주인에게")}
-                <br />
-                {t("보낼 문구")}
-              </strong>
-            </div>
-          </section>
-        )}
+          ))}
+        </section>
       </div>
       <div className="home-action">
         <Button onClick={onStart}>
@@ -73,83 +90,14 @@ export function Home({
         </Button>
         <p className="home-guest">{t("회원가입 없이 바로 확인할 수 있어요")}</p>
         <p className="small disclaimer">
-          {t("AI 안내이며, 법적 판단을 확정하지 않아요.")}
+          {t(
+            us
+              ? "일반 안내이며, 법적 책임은 상황에 따라 달라요."
+              : "AI 안내이며, 법적 판단을 확정하지 않아요.",
+          )}
         </p>
       </div>
     </div>
-  );
-}
-function IssueIcon({ issue }: { issue: Issue }) {
-  return (
-    <svg
-      viewBox="0 0 32 32"
-      width="28"
-      height="28"
-      fill="none"
-      aria-hidden="true"
-    >
-      {issue === "mold" ? (
-        <>
-          <path
-            d="M6 26V7h20v19M6 17h20M16 7v19"
-            stroke="currentColor"
-            strokeWidth="1.6"
-          />
-          <circle cx="22" cy="22" r="2" fill="currentColor" />
-          <circle cx="24" cy="26" r="1" fill="currentColor" />
-        </>
-      ) : issue === "leak" ? (
-        <>
-          <path
-            d="M16 4S7 15 7 20a9 9 0 0 0 18 0c0-5-9-16-9-16Z"
-            stroke="currentColor"
-            strokeWidth="1.6"
-          />
-          <path
-            d="M12 21c0 2 2 4 4 4"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          />
-        </>
-      ) : issue === "surface" ? (
-        <path
-          d="M5 5h22v22H5ZM18 5l-5 9 6 4-5 9M5 22h8"
-          stroke="currentColor"
-          strokeWidth="1.6"
-        />
-      ) : issue === "drain" ? (
-        <path
-          d="M5 6v8a6 6 0 0 0 6 6h4v7h7V13H12V6M9 25l-4 4M25 5l3 3-3 3"
-          stroke="currentColor"
-          strokeWidth="1.6"
-        />
-      ) : (
-        <>
-          <rect
-            x="7"
-            y="4"
-            width="18"
-            height="23"
-            rx="3"
-            stroke="currentColor"
-            strokeWidth="1.6"
-          />
-          <path
-            d="M11 10h10M12 27v3M20 27v3"
-            stroke="currentColor"
-            strokeWidth="1.6"
-          />
-          <circle
-            cx="16"
-            cy="19"
-            r="3"
-            stroke="currentColor"
-            strokeWidth="1.6"
-          />
-        </>
-      )}
-    </svg>
   );
 }
 export function IssuePicker({
@@ -165,24 +113,13 @@ export function IssuePicker({
       </SectionTitle>
       <div className="issue-list">
         {issueChoices.map(({ issue, title, detail, observation }) => (
-          <button
-            className="issue-option"
+          <IssueCard
             key={observation ?? issue}
+            icon={observation === "light-unknown" ? "lighting" : issue}
+            title={t(title)}
+            detail={t(detail)}
             onClick={() => onPick(issue, observation)}
-          >
-            <span className="issue-icon">
-              {observation === "light-unknown" ? (
-                <span className="bulb-icon" aria-hidden="true" />
-              ) : (
-                <IssueIcon issue={issue} />
-              )}
-            </span>
-            <span>
-              <strong>{t(title)}</strong>
-              <small>{t(detail)}</small>
-            </span>
-            <ArrowIcon />
-          </button>
+          />
         ))}
       </div>
       <p className="small quiet-note">
