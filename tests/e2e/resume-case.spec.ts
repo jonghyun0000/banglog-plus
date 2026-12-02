@@ -33,13 +33,11 @@ test("refresh restores a lighting review and its masked note, dropping the lease
   const image = await page.evaluate(
     () => document.createElement("canvas").toDataURL().split(",")[1],
   );
-  await page
-    .getByLabel("문제 사진 선택", { exact: true })
-    .setInputFiles({
-      name: "case.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(image, "base64"),
-    });
+  await page.getByLabel("문제 사진 선택", { exact: true }).setInputFiles({
+    name: "case.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(image, "base64"),
+  });
   await expect(page.getByAltText("첨부한 문제 사진 1")).toBeVisible();
   const consent = page.locator(".processing-notice").getByRole("checkbox");
   await consent.check();
