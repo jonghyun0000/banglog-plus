@@ -1,5 +1,12 @@
 import adminApprovals from "./repair-admin-approvals.json" with { type: "json" };
+import manifest from "../data/official-statutes.v3.json" with { type: "json" };
+
 export interface LegalReview {
+  statuteEvidence?: {
+    location: string;
+    originalSha256: string;
+    issues: string[];
+  };
   id: string;
   title: string;
   url: string;
@@ -16,54 +23,28 @@ export interface LegalReview {
   }[];
   version: string;
 }
-const statute = (
-  article: number,
-  title: string,
-  draft: string,
-  scope: string,
-): LegalReview => ({
-  id: `repair-civil-${article}`,
-  title: `민법 제${article}조${article === 626 ? " 제1항" : ""} · ${title}`,
-  url: `https://www.law.go.kr/LSW/lsSideInfoP.do?docCls=jo&joBrNo=00&joNo=0${article}&lsiSeq=284415&urlMode=lsScJoRltInfoR`,
-  effectiveDate: "2026-03-17",
-  checkedAt: "2026-11-11",
-  scope,
-  draft,
-  status: "approved",
-  reviews: [],
-  version: "2026-11-11.v1",
-});
 export const repairLegalReviews: LegalReview[] = [
-  statute(
-    623,
-    "수선 요청",
-    "사용에 지장이 있는 상태와 수선 요청을 기록한다.",
-    "수선 요청의 일반 근거. 모든 고장 비용을 임대인 부담으로 확정하지 않음.",
-  ),
-  statute(
-    634,
-    "통지와 이미 알고 있던 경우",
-    "통지 시점·방법을 기록하고 임대인이 이미 알고 있던 경우의 예외를 구분한다.",
-    "앱 저장은 실제 통지가 아님. 임대인이 이미 알았다는 정황도 사용자 진술과 증거를 구분.",
-  ),
-  statute(
-    654,
-    "임대차 준용",
-    "제615조 등을 임대차에 준용하는 관계를 확인한다.",
-    "615조와 함께 검토. 전액 교체비·과실 비율 산정 불가.",
-  ),
-  statute(
-    615,
-    "원상회복",
-    "입주와 반환 당시 같은 위치의 상태를 비교한다.",
-    "기존 하자·통상 마모·특약을 확인하며 사진 부재를 책임 인정으로 취급하지 않음.",
-  ),
-  statute(
-    626,
-    "필요비 상환",
-    "보존에 필요한 지출의 영수증·견적·업체 소견을 모은다.",
-    "제1항에 한정. 모든 지출의 상환을 보장하지 않고 유익비와 구분.",
-  ),
+  ...manifest.sources.map((source): LegalReview => {
+    const chunk = manifest.chunks.find((entry) => entry.sourceId === source.id);
+    if (!chunk) throw new Error("Missing statutory passage for " + source.id);
+    return {
+      id: `repair-${source.id}`,
+      title: source.title,
+      url: source.url,
+      effectiveDate: source.effectiveDate,
+      checkedAt: source.checkedAt,
+      scope: source.scope,
+      draft: chunk.claim,
+      statuteEvidence: {
+        location: source.location,
+        originalSha256: source.reviewEvidence.originalSha256,
+        issues: source.issues,
+      },
+      status: "approved",
+      reviews: [],
+      version: source.version,
+    };
+  }),
   ...[
     {
       id: 32,
@@ -118,16 +99,20 @@ export function reviewSnapshot(r: LegalReview) {
     r.checkedAt,
     r.scope,
     r.draft,
+    ...(r.statuteEvidence ? [r.statuteEvidence] : []),
   ]);
 }
 export function administratorApproved(r: LegalReview): boolean {
-  const approval = adminApprovals.find((a) => a.sourceId === r.id);
+  const snapshot = reviewSnapshot(r);
   return (
-    !!approval &&
     r.status === "approved" &&
-    approval.approvalType === "administrator_single" &&
-    approval.administratorId === "project-owner-jonghyun" &&
-    approval.snapshot === reviewSnapshot(r)
+    adminApprovals.some(
+      (approval) =>
+        approval.sourceId === r.id &&
+        approval.approvalType === "administrator_single" &&
+        approval.administratorId === "project-owner-jonghyun" &&
+        approval.snapshot === snapshot,
+    )
   );
 }
 export function repairReviewApproved(

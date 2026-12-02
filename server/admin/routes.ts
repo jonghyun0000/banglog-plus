@@ -17,10 +17,13 @@ import { z } from "zod";
 import OpenAI from "openai";
 import type { Config } from "../config.js";
 import { PostgresRepository } from "../repositories/postgres.js";
-import { AdminStore } from "./store.js";
+import {
+  AdminStore,
+  activeLegalDatasets,
+  currentLegalDocuments,
+} from "./store.js";
 import { Operations } from "../operations.js";
 import { AppError } from "../domain/errors.js";
-import { datasetVersion } from "../sources/dataset.js";
 import type { AnalysisProvider } from "../ai/provider.js";
 import { defaultIntake } from "../../shared/schema.js";
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -82,11 +85,7 @@ export function registerAdmin(
         await repo.transaction(
           "00000000-0000-4000-8000-000000000000",
           async (c) => {
-            const q = await c.query(
-              "select count(*)::int as n from banglog_plus.knowledge_chunks where dataset_version=$1",
-              [datasetVersion],
-            );
-            knowledge = q.rows[0].n;
+            knowledge = (await currentLegalDocuments(c)).length;
             const events = await c.query(
               "select max(created_at) filter(where kind in ('ai_success','probe_success')) as success,max(created_at) filter(where kind in ('fallback','probe_failure')) as failure from banglog_plus.operational_events",
             );
@@ -103,7 +102,7 @@ export function registerAdmin(
       checkedAt: new Date().toISOString(),
       api: "connected",
       database,
-      knowledge: { count: knowledge, version: datasetVersion },
+      knowledge: { count: knowledge, version: activeLegalDatasets.join(" + ") },
       ai: {
         mode: config.AI_MODE,
         model: config.OPENAI_MODEL || null,
@@ -121,7 +120,9 @@ export function registerAdmin(
     };
   }
   app.get("/api/status", status);
-  let publicCache: { until: number; value: PublicDashboard } | undefined;
+  let summaryCache:
+    | { until: number; value: Awaited<ReturnType<AdminStore["publicSummary"]>> }
+    | undefined;
   app.get("/api/public/dashboard", async (req) => {
     if (
       !publicDashboardAllowed(
@@ -132,9 +133,13 @@ export function registerAdmin(
       throw new AppError("NOT_FOUND", 404);
     if (!store || !ops) throw new AppError("ADMIN_NOT_READY", 503);
     await ops.rate("public-dashboard:" + hash(clientIp(req)), 60, 60000);
-    if (publicCache && publicCache.until > Date.now()) return publicCache.value;
     const [summary, knowledge] = await Promise.all([
-      store.publicSummary(),
+      summaryCache && summaryCache.until > Date.now()
+        ? summaryCache.value
+        : store.publicSummary().then((value) => {
+            summaryCache = { until: Date.now() + 30000, value };
+            return value;
+          }),
       store.knowledge(),
     ]);
     const value: PublicDashboard = {
@@ -161,7 +166,6 @@ export function registerAdmin(
         source: sourceSchema.parse(r.source),
       })),
     };
-    publicCache = { until: Date.now() + 30000, value };
     return value;
   });
   app.post("/api/admin/login", async (req, reply) => {
@@ -206,7 +210,7 @@ export function registerAdmin(
     store!.governance(),
   );
   app.get("/api/admin/knowledge", { preHandler: guard }, () =>
-    store!.knowledge(),
+    store!.knowledge(true),
   );
   app.get("/api/admin/members", { preHandler: guard }, (req) => {
     const { search, page } = z

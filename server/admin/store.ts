@@ -6,6 +6,33 @@ import {
   officialDatasetVersion,
   isVerifiedOfficialRow,
 } from "../sources/official.js";
+import { caseDatasetVersion, isVerifiedCaseRow } from "../sources/cases.js";
+
+export const activeLegalDatasets = [officialDatasetVersion, caseDatasetVersion];
+
+export async function currentLegalDocuments(c: PoolClient) {
+  const result = await c.query(
+    `select k.id, k.dataset_version, k.source_id, k.source_version,
+            k.claim_id, k.claim, k.content, k.issues, k.keywords, k.observations,
+            v.metadata as source, v.technical_status, v.human_legal_review, v.use_scope
+       from banglog_plus.knowledge_chunks k join banglog_plus.legal_source_versions v
+         on (v.source_id, v.version) = (k.source_id, k.source_version)
+      where k.dataset_version=any($1::text[]) and v.use_scope='general'
+        and v.technical_status='verified' and exists (
+          select 1 from banglog_plus.source_permissions p
+           where (p.source_id,p.source_version)=(v.source_id,v.version)
+             and p.external_llm_allowed and p.revoked_at is null
+             and p.checked_at<=now() and p.expires_at>now())
+      order by k.source_id, k.id`,
+    [activeLegalDatasets],
+  );
+  return result.rows.filter((row) =>
+    row.dataset_version === officialDatasetVersion
+      ? isVerifiedOfficialRow(row)
+      : isVerifiedCaseRow(row),
+  );
+}
+
 export class AdminStore {
   constructor(readonly repo: PostgresRepository) {}
   async run<T>(work: (c: PoolClient) => Promise<T>) {
@@ -122,42 +149,47 @@ export class AdminStore {
       );
       const eligibility = await c.query(
         `select count(*)::int as versions,
-          count(*) filter(where v.human_legal_review='approved' and v.use_scope='public'
+          count(distinct v.source_id) filter(where v.human_legal_review='approved' and v.use_scope='public'
             and v.technical_status='verified' and p.external_llm_allowed
-            and p.revoked_at is null and p.checked_at<=now() and p.expires_at>now())::int as public_eligible
+            and p.revoked_at is null and p.checked_at<=now() and p.expires_at>now()
+            and exists (select 1 from banglog_plus.knowledge_chunks k
+              where k.source_id=v.source_id and k.source_version=v.version and k.dataset_version=$1))::int as public_eligible
          from banglog_plus.legal_source_versions v
          left join banglog_plus.source_permissions p on (p.source_id,p.source_version)=(v.source_id,v.version)`,
+        [datasetVersion],
       );
-      const official = await c.query(
-        `select k.id,k.dataset_version,k.issues,k.claim_id,k.claim,k.content,
-        k.source_id,k.source_version,v.metadata as source,v.technical_status,v.human_legal_review,v.use_scope
-        from banglog_plus.knowledge_chunks k join banglog_plus.legal_source_versions v
-        on (v.source_id,v.version)=(k.source_id,k.source_version)
-        join banglog_plus.source_permissions p on (p.source_id,p.source_version)=(v.source_id,v.version)
-        where k.dataset_version=$1 and p.external_llm_allowed and p.revoked_at is null
-        and p.checked_at<=now() and p.expires_at>now()`,
-        [officialDatasetVersion],
-      );
+      const documents = await currentLegalDocuments(c);
       return {
         datasets: datasets.rows,
         candidates: candidates.rows,
         eligibility: {
           ...eligibility.rows[0],
-          official_general: official.rows.filter(isVerifiedOfficialRow).length,
+          official_general: documents.filter(
+            (r) => r.dataset_version === officialDatasetVersion,
+          ).length,
+          official_judgments: documents.filter(
+            (r) => r.dataset_version === caseDatasetVersion,
+          ).length,
         },
       };
     });
   }
-  async knowledge() {
-    return this.run(
-      async (c) =>
-        (
-          await c.query(
-            "select k.id,k.claim,k.content,k.issues,v.metadata as source from banglog_plus.knowledge_chunks k join banglog_plus.legal_source_versions v on (v.source_id,v.version)=(k.source_id,k.source_version) where k.dataset_version=any($1::text[]) order by k.source_id",
-            [[datasetVersion, officialDatasetVersion]],
-          )
-        ).rows,
-    );
+  async knowledge(includeLegacy = false) {
+    return this.run(async (c) => {
+      const documents = await currentLegalDocuments(c);
+      if (!includeLegacy || documents.length) return documents;
+      // Internal installations without the active release retain their historical catalog.
+      const historical = await c.query(
+        `select k.id, k.claim, k.content, k.issues, v.metadata as source
+           from banglog_plus.knowledge_chunks k join banglog_plus.legal_source_versions v
+             on (v.source_id,v.version)=(k.source_id,k.source_version)
+          where k.dataset_version=$1 and not exists (
+            select 1 from banglog_plus.knowledge_chunks where dataset_version=any($2::text[]))
+          order by k.source_id, k.id`,
+        [datasetVersion, activeLegalDatasets],
+      );
+      return historical.rows;
+    });
   }
   async members(search: string, page: number) {
     return this.run(async (c) => {

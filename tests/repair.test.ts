@@ -86,8 +86,8 @@ it("requires two distinct registered team reviewers for the current version", ()
   r.status = "pending";
   expect(teamReviewed(r, team)).toBe(false);
 });
-it("all seven admin approvals remain separate from team reviews and operational AI datasets", () => {
-  expect(repairLegalReviews).toHaveLength(7);
+it("statute and legacy checklist admin approvals remain separate from team reviews and operational AI datasets", () => {
+  expect(repairLegalReviews).toHaveLength(officialSources.length + 2);
   for (const r of repairLegalReviews) {
     expect(r.status).toBe("approved");
     expect(administratorApproved(r)).toBe(true);

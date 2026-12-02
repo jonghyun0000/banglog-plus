@@ -1,0 +1,255 @@
+{
+  "version": "official-judgments-2026-12-02.v1",
+  "verification": {
+    "checkedAt": "2026-12-02",
+    "basis": "법제처 국가법령정보센터의 주문과 이유를 대조해 자체 요약했다. 판시사항·판결요지·해설·원문은 전송 자료에 포함하지 않는다.",
+    "originalHashMethod": "scripts/verify-judgment-originals.py",
+    "copyrightAct": "https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1029423769",
+    "portalPolicy": "https://www.law.go.kr/LSW/legalCopyright.do?menuId=803&subMenuId=79",
+    "apiDataset": "https://www.data.go.kr/data/15057123/openapi.do",
+    "apiGuide": "https://open.law.go.kr/LSO/openApi/guideResult.do?htmlName=precInfoGuide",
+    "permissionScope": "저작권법 제7조제3호와 국가법령정보센터 이용정책을 근거로, 출처를 표시한 자체 작성 요약과 그 적용 범위만 공개 안내·외부 GPT에 사용한다. 공식 해설이나 제3자의 편집물·문구, 개인정보는 포함하지 않는다."
+  },
+  "sources": [
+    {
+      "id": "2010da89876",
+      "version": "official-judgment-2026-12-02.v1",
+      "title": "대법원 2012. 6. 14. 선고 2010다89876·89883 · 가구전시장 결로",
+      "institution": "대법원 / 법제처 국가법령정보센터",
+      "url": "https://www.law.go.kr/LSW/precInfoP.do?precSeq=164196",
+      "location": "판결 전문 주문, 이유 제1항 다 (2)·(3)",
+      "checkedAt": "2026-12-02",
+      "effectiveDate": null,
+      "technicalStatus": "verified",
+      "humanLegalReview": "pending",
+      "use": "general",
+      "reviewBasis": "official_judgment",
+      "scope": "가구전시장 바닥의 여름철 결로 사건이다. 주택에 적용할 때에는 단열·방습 상태와 사용 상황, 계약상 용도, 요청 이력을 확인한다. 이 판결로 주택 곰팡이의 원인이나 배상 비율을 확정할 수 없다.",
+      "issues": [
+        "mold"
+      ],
+      "reviewEvidence": {
+        "crossCheckUrl": "https://www.scourt.go.kr/portal/gongbo/PeoplePopupView.work?gubun=23&seqNum=1737",
+        "permissionEvidenceUrl": "https://www.law.go.kr/LSW/legalCopyright.do?menuId=803&subMenuId=79",
+        "originalSha256": "2f7855f32e8388a54f59c69d9998e0c695bbcd1639664d118be888d9594704b8",
+        "reviewerType": "ai_source_comparison"
+      }
+    },
+    {
+      "id": "2014na13609",
+      "version": "official-judgment-2026-12-02.v1",
+      "title": "서울중앙지방법원 2014. 6. 20. 선고 2014나13609 · 주택 결로와 통지",
+      "institution": "서울중앙지방법원 / 법제처 국가법령정보센터",
+      "url": "https://www.law.go.kr/LSW/precInfoP.do?precSeq=174940",
+      "location": "판결 전문 주문, 이유 제3항 다·제4항 가·제5항",
+      "checkedAt": "2026-12-02",
+      "effectiveDate": null,
+      "technicalStatus": "verified",
+      "humanLegalReview": "pending",
+      "use": "general",
+      "reviewBasis": "official_judgment",
+      "scope": "주택 결로에 대한 하급심 확정판결이다. 누수 여부는 불분명했다. 임대인의 사전 인지, 통지 시점, 수선 가능성, 피할 수 있었던 손해를 확인한다. 통지가 늦었다는 사정 하나로 청구 가능성을 일괄 판단할 수 없다.",
+      "issues": [
+        "mold",
+        "leak"
+      ],
+      "reviewEvidence": {
+        "crossCheckUrl": "https://seoul.scourt.go.kr/dcboard/new/DcNewsViewAction.work?cbub_code=000210&gubun=44&pageIndex=1&scode_kname=&searchWord=&seqnum=13224",
+        "permissionEvidenceUrl": "https://www.law.go.kr/LSW/legalCopyright.do?menuId=803&subMenuId=79",
+        "originalSha256": "16975c6b1092aaeab397297dde46bd20038e877aca95df93b6199724f66ea393",
+        "reviewerType": "ai_source_comparison"
+      }
+    },
+    {
+      "id": "2018da291347",
+      "version": "official-judgment-2026-12-02.v1",
+      "title": "대법원 2019. 4. 11. 선고 2018다291347 · 임대 장비 반환 시 훼손",
+      "institution": "대법원 / 법제처 국가법령정보센터",
+      "url": "https://www.law.go.kr/LSW/precInfoP.do?precSeq=207102",
+      "location": "판결 전문 주문, 이유 제2항 나 (1)·(2)",
+      "checkedAt": "2026-12-02",
+      "effectiveDate": null,
+      "technicalStatus": "verified",
+      "humanLegalReview": "pending",
+      "use": "general",
+      "reviewBasis": "official_judgment",
+      "scope": "장비 임대차가 끝난 뒤 훼손된 상태로 반환할 때의 손해배상에 한정한다. 주택 옵션이나 보일러의 사용 중 고장에 적용할 때에는 반환 시 상태, 점검 결과와 관리 영역을 구분한다. 이 판결은 수리비 액수나 지급을 확정하지 않았다.",
+      "issues": [
+        "fixture",
+        "boiler"
+      ],
+      "reviewEvidence": {
+        "crossCheckUrl": "https://sc.scourt.go.kr/supreme/news/NewsViewAction2.work?gubun=4&seqnum=6618",
+        "permissionEvidenceUrl": "https://www.law.go.kr/LSW/legalCopyright.do?menuId=803&subMenuId=79",
+        "originalSha256": "645905d2beca14e355000520ee876686dea4aeaa745654c1407731db915a50ce",
+        "reviewerType": "ai_source_comparison"
+      }
+    },
+    {
+      "id": "2023da249661",
+      "version": "official-judgment-2026-12-02.v1",
+      "title": "대법원 2023. 11. 2. 선고 2023다249661 · 토지에 이미 설치된 시설물",
+      "institution": "대법원 / 법제처 국가법령정보센터",
+      "url": "https://www.law.go.kr/LSW/precInfoP.do?precSeq=237925",
+      "location": "판결 전문 주문, 이유 제1항 가·다·라",
+      "checkedAt": "2026-12-02",
+      "effectiveDate": null,
+      "technicalStatus": "verified",
+      "humanLegalReview": "pending",
+      "use": "general",
+      "reviewBasis": "official_judgment",
+      "scope": "토지와 기존 시설물 철거에 관한 판결이다. 주택의 벽지·장판에는 입주 당시 상태와 이후 변경 사항, 특약을 확인하는 참고로 쓴다. 통상 마모, 교체비나 보증금 공제 금액을 판단한 판결이 아니다.",
+      "issues": [
+        "surface"
+      ],
+      "reviewEvidence": {
+        "crossCheckUrl": "https://www.scourt.go.kr/portal/news/NewsViewAction.work?gubun=4&pageIndex=1&searchOption=&searchWord=&seqnum=9546&type=0",
+        "permissionEvidenceUrl": "https://www.law.go.kr/LSW/legalCopyright.do?menuId=803&subMenuId=79",
+        "originalSha256": "159c80ad0cb1e488b1d6f0de797d88adf86ce606c842b889c30d6eca48fd2720",
+        "reviewerType": "ai_source_comparison"
+      }
+    },
+    {
+      "id": "94da34692",
+      "version": "official-judgment-2026-12-02.v1",
+      "title": "대법원 1994. 12. 9. 선고 94다34692·94다34708 · 여관의 배관·보일러 교체",
+      "institution": "대법원 / 법제처 국가법령정보센터",
+      "url": "https://www.law.go.kr/LSW/precInfoP.do?precSeq=199673",
+      "location": "판결 전문 주문, 이유 제1항·제2항",
+      "checkedAt": "2026-12-02",
+      "effectiveDate": null,
+      "technicalStatus": "verified",
+      "humanLegalReview": "pending",
+      "use": "general",
+      "reviewBasis": "official_judgment",
+      "scope": "여관 기본 설비의 대규모 교체를 다룬 판결이다. 주택의 수선 부담을 검토할 때 실제 고장 원인, 교체 규모, 특약 범위를 확인한다. 단순 막힘·소모품 교체에 같은 결론을 적용할 수 없다.",
+      "issues": [
+        "boiler",
+        "leak",
+        "drain"
+      ],
+      "reviewEvidence": {
+        "crossCheckUrl": "https://www.law.go.kr/LSW/precInfoP.do?precSeq=69338",
+        "permissionEvidenceUrl": "https://www.law.go.kr/LSW/legalCopyright.do?menuId=803&subMenuId=79",
+        "originalSha256": "da5fbebe190aa409551ddd2c133c914f9311f9ab54342ddcfd493cdd424cb9ce",
+        "reviewerType": "ai_source_comparison"
+      }
+    }
+  ],
+  "chunks": [
+    {
+      "id": "judgment-2010da89876-v1",
+      "sourceId": "2010da89876",
+      "sourceVersion": "official-judgment-2026-12-02.v1",
+      "claimId": "judgment-2010da89876-principle-v1",
+      "claim": "가구전시장 바닥에 결로가 생긴 사건에서 대법원은 계약상 용도와 단열·방습 하자를 고려해 임대인에게 조치할 의무가 있다고 봤어요. 임차인의 환기·제습 조치도 배상 범위에 영향을 줄 수 있다고 봤어요.",
+      "text": "[판결 자체 요약] 임대인은 가구 전시 용도를 알고 있었고 임차인은 습기 해결을 여러 차례 요청했다. 대법원은 바닥 구조와 사용 상황을 살펴 임차인의 손해배상 청구를 배척한 부분을 다시 심리하도록 했다.\n[적용 범위] 가구전시장 바닥의 여름철 결로 사건이다. 주택에 적용할 때에는 단열·방습 상태와 사용 상황, 계약상 용도, 요청 이력을 확인한다. 이 판결로 주택 곰팡이의 원인이나 배상 비율을 확정할 수 없다.",
+      "issues": [
+        "mold"
+      ],
+      "keywords": [
+        "곰팡이",
+        "결로",
+        "단열",
+        "방습",
+        "환기",
+        "제습"
+      ],
+      "observations": [],
+      "originalSha256": "2f7855f32e8388a54f59c69d9998e0c695bbcd1639664d118be888d9594704b8"
+    },
+    {
+      "id": "judgment-2014na13609-v1",
+      "sourceId": "2014na13609",
+      "sourceVersion": "official-judgment-2026-12-02.v1",
+      "claimId": "judgment-2014na13609-principle-v1",
+      "claim": "다가구주택의 결로·곰팡이 사건에서 법원은 임대인이 하자를 몰랐고 늦은 통지로 수선 기회를 잃었다고 봤어요. 제때 수선했어도 피할 수 없었던 기존 손해인지가 배상 범위를 가르는 기준이었어요.",
+      "text": "[판결 자체 요약] 법원은 단열·방습 문제를 인정했지만, 임차인이 제때 알렸거나 임대인이 이미 알고 있었다는 증거가 부족하다고 봤다. 청구한 손해에 대한 판단을 거쳐 임차인의 항소를 기각했다.\n[적용 범위] 주택 결로에 대한 하급심 확정판결이다. 누수 여부는 불분명했다. 임대인의 사전 인지, 통지 시점, 수선 가능성, 피할 수 있었던 손해를 확인한다. 통지가 늦었다는 사정 하나로 청구 가능성을 일괄 판단할 수 없다.",
+      "issues": [
+        "mold",
+        "leak"
+      ],
+      "keywords": [
+        "곰팡이",
+        "결로",
+        "통지",
+        "연락",
+        "물방울",
+        "손해"
+      ],
+      "observations": [],
+      "originalSha256": "16975c6b1092aaeab397297dde46bd20038e877aca95df93b6199724f66ea393"
+    },
+    {
+      "id": "judgment-2018da291347-v1",
+      "sourceId": "2018da291347",
+      "sourceVersion": "official-judgment-2026-12-02.v1",
+      "claimId": "judgment-2018da291347-principle-v1",
+      "claim": "임대 장비를 반환할 때의 훼손으로 배상을 청구한 사건에서 대법원은 임차인이 자신에게 책임 없는 사유를 증명해야 한다고 봤어요. 임대인의 관리 영역에 있던 하자가 원인으로 추정되는 경우에는 임차인이 이를 알았거나 알 수 있었는지 등도 살펴야 해요.",
+      "text": "[판결 자체 요약] 대법원은 임대인의 수선의무만으로 수리비 청구를 기각한 판단을 다시 심리하도록 했다. 임대인 관리 영역의 하자로 훼손됐다고 추정되고 임차인이 이를 미리 알았거나 알 수 있었다는 등의 특별한 사정이 없다면, 임대인은 반환의무 위반에 따른 배상을 임차인에게 청구할 수 없다고 봤다.\n[적용 범위] 장비 임대차가 끝난 뒤 훼손된 상태로 반환할 때의 손해배상에 한정한다. 주택 옵션이나 보일러의 사용 중 고장에 적용할 때에는 반환 시 상태, 점검 결과와 관리 영역을 구분한다. 이 판결은 수리비 액수나 지급을 확정하지 않았다.",
+      "issues": [
+        "fixture",
+        "boiler"
+      ],
+      "keywords": [
+        "옵션",
+        "장비",
+        "고장",
+        "관리",
+        "반환",
+        "훼손"
+      ],
+      "observations": [],
+      "originalSha256": "645905d2beca14e355000520ee876686dea4aeaa745654c1407731db915a50ce"
+    },
+    {
+      "id": "judgment-2023da249661-v1",
+      "sourceId": "2023da249661",
+      "sourceVersion": "official-judgment-2026-12-02.v1",
+      "claimId": "judgment-2023da249661-principle-v1",
+      "claim": "토지를 빌리기 전부터 있던 시설의 철거가 문제 된 사건이에요. 대법원은 특별한 사정이 없으면 빌릴 당시 상태로 돌려주면 되고, 이전 임차인이 설치한 시설까지 철거하기로 했는지는 계약 경위와 내용 등을 살펴야 한다고 봤어요.",
+      "text": "[판결 자체 요약] 이 사건에서는 원상복구 특약의 문구만으로 기존 가건물과 철창의 철거비 부담까지 약정했다고 단정하기 어려웠다. 대법원은 철거를 명한 부분을 다시 심리하도록 했다.\n[적용 범위] 토지와 기존 시설물 철거에 관한 판결이다. 주택의 벽지·장판에는 입주 당시 상태와 이후 변경 사항, 특약을 확인하는 참고로 쓴다. 통상 마모, 교체비나 보증금 공제 금액을 판단한 판결이 아니다.",
+      "issues": [
+        "surface"
+      ],
+      "keywords": [
+        "철거",
+        "원상회복",
+        "입주",
+        "특약",
+        "기존",
+        "반환"
+      ],
+      "observations": [
+        "wall-tear",
+        "wall-dent",
+        "floor-tear",
+        "floor-dent"
+      ],
+      "originalSha256": "159c80ad0cb1e488b1d6f0de797d88adf86ce606c842b889c30d6eca48fd2720"
+    },
+    {
+      "id": "judgment-94da34692-v1",
+      "sourceId": "94da34692",
+      "sourceVersion": "official-judgment-2026-12-02.v1",
+      "claimId": "judgment-94da34692-principle-v1",
+      "claim": "여관의 노후 배관과 보일러를 전면 교체해야 했던 사건이에요. 대법원은 수선 범위를 구체적으로 정하지 않은 임차인 부담 특약은 특별한 사정이 없으면 통상적인 소규모 수선에 한정된다고 봤어요.",
+      "text": "[판결 자체 요약] 여관 운영에 필요한 온수·난방 설비가 노후해 큰 비용을 들여 전면 교체해야 했다. 대법원은 계약의 수리비 부담 문구와 손상 규모를 함께 살펴 이 교체가 임대인의 수선 범위에 든다는 원심을 유지했다.\n[적용 범위] 여관 기본 설비의 대규모 교체를 다룬 판결이다. 주택의 수선 부담을 검토할 때 실제 고장 원인, 교체 규모, 특약 범위를 확인한다. 단순 막힘·소모품 교체에 같은 결론을 적용할 수 없다.",
+      "issues": [
+        "boiler",
+        "leak",
+        "drain"
+      ],
+      "keywords": [
+        "배관",
+        "보일러",
+        "노후",
+        "전면",
+        "교체",
+        "특약"
+      ],
+      "observations": [],
+      "originalSha256": "da5fbebe190aa409551ddd2c133c914f9311f9ab54342ddcfd493cdd424cb9ce"
+    }
+  ]
+}

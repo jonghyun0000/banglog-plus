@@ -8,6 +8,7 @@ import { BuildingGuide } from "./BuildingGuide";
 import { DrainGuide } from "./DrainGuide";
 import { NextResponse } from "./NextResponse";
 import { ReferenceCards } from "../references/References";
+import { referenceCases } from "../../../shared/references";
 import {
   missingPhotoViews,
   photoClarification,
@@ -96,9 +97,9 @@ export function Result({
           (source) => source.humanLegalReview !== "approved",
         ) && (
           <p className="notice" role="status">
-            공식 조문과 입력한 상황을 바탕으로 정리한 일반 안내예요. 개별 사건의
-            전문가 판단은 아니며, 비용 부담은 원인·계약·점검 기록을 함께
-            확인해야 해요.
+            입력한 상황과 아래에 연결된 자료를 바탕으로 정리한 일반 안내예요.
+            개별 사건에 대한 전문가 검토는 별도로 필요해요. 수리비를 협의할
+            때에는 원인·계약·점검 기록을 함께 확인하세요.
           </p>
         )}
       {showLightingPrices ? (
@@ -230,12 +231,19 @@ export function Result({
                               ? "확인됨"
                               : "대기"}
                             <br />
-                            사람의 법률 검토:{" "}
-                            {s.reviewBasis === "official_statute"
-                              ? "조문 원문 확인 · 개별 사건 검토 전"
-                              : s.humanLegalReview === "approved"
-                                ? "승인"
-                                : "대기"}
+                            {s.reviewBasis && (
+                              <>
+                                {s.reviewBasis === "official_judgment"
+                                  ? "판결 원문 대조"
+                                  : "법령 조문 대조"}{" "}
+                                완료
+                                <br />
+                              </>
+                            )}
+                            전문가 법률 검토:{" "}
+                            {s.humanLegalReview === "approved"
+                              ? "승인"
+                              : "대기"}
                             <br />
                             버전: {s.version}
                           </p>
@@ -279,12 +287,14 @@ export function Result({
               )}
             </details>
           </div>
-          {supported && (
-            <details className="result-section">
-              <summary>관련 판례 원문과 적용 한계</summary>
-              <ReferenceCards issue={issue} />
-            </details>
-          )}
+          {supported &&
+            result.mode === "mock" &&
+            referenceCases.some((source) => source.issues.includes(issue)) && (
+              <details className="result-section">
+                <summary>관련 판례 원문과 적용 한계</summary>
+                <ReferenceCards issue={issue} />
+              </details>
+            )}
         </div>
         {!readOnly && (
           <div className="result-detail-column result-records">

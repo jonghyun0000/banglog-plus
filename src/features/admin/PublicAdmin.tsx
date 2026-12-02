@@ -65,8 +65,12 @@ export default function PublicAdmin() {
     data?.usage
       .filter((r) => r.mode === "live")
       .reduce((n, r) => n + r.count, 0) ?? 0;
+  const statutes =
+    data?.knowledge.filter((k) => k.source.reviewBasis === "official_statute")
+      .length ?? 0;
   const cases =
-    data?.knowledge.filter((k) => k.source.title.includes("법원")).length ?? 0;
+    data?.knowledge.filter((k) => k.source.reviewBasis === "official_judgment")
+      .length ?? 0;
   const filtered =
     data?.knowledge.filter(
       (k) => issue === "all" || k.issues.includes(issue),
@@ -142,11 +146,11 @@ export default function PublicAdmin() {
                 <strong>{live.toLocaleString()}건</strong>
               </article>
               <article>
-                <p>검색 근거 문단</p>
-                <strong>{data.knowledge.length}개</strong>
+                <p>일반 안내에 사용하는 조문</p>
+                <strong>{statutes}개</strong>
               </article>
               <article>
-                <p>법원 판례 자료</p>
+                <p>일반 안내에 사용하는 판례</p>
                 <strong>{cases}개</strong>
               </article>
             </div>
@@ -231,7 +235,10 @@ export default function PublicAdmin() {
         {data && tab === "knowledge" && (
           <section>
             <h2>답변에 참고하는 법률·판례</h2>
-            <p>원문·기술 확인과 법률 전문가 검토는 구분해 표시합니다.</p>
+            <p>
+              공식 출처를 대조하고 일반 안내에 사용할 권한을 확인한 자료예요. 각
+              자료의 적용 범위를 확인할 수 있어요.
+            </p>
             <label>
               문제 유형
               <select
@@ -246,6 +253,9 @@ export default function PublicAdmin() {
                 ))}
               </select>
             </label>
+            {filtered.length === 0 && (
+              <p>이 조건에 해당하는 운영 자료가 없어요.</p>
+            )}
             {filtered.map((k) => (
               <article className="admin-card" key={k.id}>
                 <h3>
@@ -254,9 +264,9 @@ export default function PublicAdmin() {
                   </a>
                 </h3>
                 <p>{k.claim}</p>
-                <p className="small">적용 범위: {k.source.scope}</p>
+                <p className="small">{k.source.scope}</p>
                 <p className="small">
-                  원문·기술 확인:{" "}
+                  {k.source.reviewBasis && "관리자 단독 승인 · "}원문·기술 확인:{" "}
                   {k.source.technicalStatus === "verified" ? "확인됨" : "대기"}{" "}
                   · 전문가 법률 검토:{" "}
                   {k.source.humanLegalReview === "approved" ? "승인" : "대기"}
@@ -267,9 +277,9 @@ export default function PublicAdmin() {
                   <p className="small">
                     {k.source.institution} · {k.source.location}
                     <br />
-                    확인일: {k.source.checkedAt}
+                    확인 {k.source.checkedAt}
                     <br />
-                    버전: {k.source.version}
+                    버전 {k.source.version}
                   </p>
                 </details>
               </article>

@@ -37,6 +37,11 @@ import {
 } from "./store";
 import { Button } from "../../components/ui/Elements";
 import "./repair.css";
+const statuteCount = repairLegalReviews.filter((r) => r.statuteEvidence).length;
+const mediationCount = repairLegalReviews.filter((r) =>
+  r.id.startsWith("repair-adr-"),
+).length;
+
 function Attachment({ file, name }: { file: Blob; name: string }) {
   const media = useRef<HTMLImageElement & HTMLVideoElement>(null);
   const link = useRef<HTMLAnchorElement>(null);
@@ -869,10 +874,9 @@ export function RepairWorkspace({
                 </Button>
                 <h3>관련 공식 출처</h3>
                 <p>
-                  새 법률 자료 7건은 관리자 단독 승인 상태예요. 조문 5건은 일반
-                  AI 안내에 사용하며, 조정사례 2건은 링크와 기록 체크리스트로만
-                  참고해요. 팀 교차·법률 전문가 검토는 아직이에요. 조정사례는
-                  법원 판결과 달라요.
+                  이 기록장에서 참고할 수 있는 조문은 {statuteCount}건이에요.
+                  조정사례 {mediationCount}건은 수선 요청과 퇴실 정산에서 어떤
+                  기록을 준비할지 보여줘요.
                 </p>
                 {repairLegalReviews.map((r) => (
                   <p key={r.id}>

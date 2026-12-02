@@ -7,10 +7,12 @@ import { answerLabel, observationLabel } from "../../shared/questions.js";
 import { AppError } from "../domain/errors.js";
 import { datasetVersion } from "./dataset.js";
 import { officialDatasetVersion, isVerifiedOfficialRow } from "./official.js";
+import { caseDatasetVersion, isVerifiedCaseRow } from "./cases.js";
+import { applicableSources, conditionalSourceIds } from "./relevance.js";
 
 export const knowledgeSchema = z.object({
-  datasetVersion: z.string().max(100),
-  method: z.literal("postgres-filter-keyword-1"),
+  datasetVersion: z.string().max(300),
+  method: z.enum(["postgres-filter-keyword-1", "postgres-fact-scope-2"]),
   passages: z
     .array(
       z.object({
@@ -26,7 +28,11 @@ export const knowledgeSchema = z.object({
 });
 export type RetrievedKnowledge = z.infer<typeof knowledgeSchema>;
 export interface KnowledgeRetriever {
-  retrieve(input: Intake, signal: AbortSignal): Promise<RetrievedKnowledge>;
+  retrieve(
+    input: Intake,
+    signal: AbortSignal,
+    visualContext?: string,
+  ): Promise<RetrievedKnowledge>;
 }
 
 export class PostgresKnowledgeRetriever implements KnowledgeRetriever {
@@ -37,6 +43,7 @@ export class PostgresKnowledgeRetriever implements KnowledgeRetriever {
   async retrieve(
     input: Intake,
     signal: AbortSignal,
+    visualContext = "",
   ): Promise<RetrievedKnowledge> {
     if (signal.aborted) throw new AppError("CANCELLED", 409);
     const rows = await this.repo.transaction(
@@ -44,25 +51,35 @@ export class PostgresKnowledgeRetriever implements KnowledgeRetriever {
       async (c) =>
         (
           await c.query(
-            `select k.id, k.claim_id, k.content, k.claim, v.metadata as source,
-                k.source_id, k.source_version, v.technical_status,
-                v.human_legal_review, v.use_scope, k.dataset_version, k.issues
-         from banglog_plus.knowledge_chunks k
-         join banglog_plus.legal_source_versions v
-           on v.source_id=k.source_id and v.version=k.source_version
-         where k.dataset_version=any($1::text[]) and k.issues @> array[$2]::text[]
-           and v.technical_status='verified'
-           and (not $5 or (((v.human_legal_review='approved' and v.use_scope='public') or (k.dataset_version=$6 and v.use_scope='general'))
-             and exists (select 1 from banglog_plus.source_permissions permission
-               where permission.source_id=v.source_id and permission.source_version=v.version
-                 and permission.external_llm_allowed and permission.revoked_at is null
-                 and permission.checked_at<=now() and permission.expires_at>now())))
-         order by (case when $3=any(k.observations) then 10 else 0 end
-             + (select count(*) from unnest(k.keywords) word
-                where position(word in $4)>0)) desc, k.id
-         limit 4`,
+            `with candidates as (
+               select k.id, k.claim_id, k.content, k.claim, v.metadata as source,
+                      k.source_id, k.source_version, v.technical_status,
+                      v.human_legal_review, v.use_scope, k.dataset_version, k.issues,
+                      k.keywords, k.observations,
+                      array_position($7::text[], k.source_id) as priority,
+                      (case when $3=any(k.observations) then 10 else 0 end +
+                         (select count(*) from unnest(k.keywords) word where position(word in $4)>0)) as matches
+               from banglog_plus.knowledge_chunks k
+               join banglog_plus.legal_source_versions v
+                 on v.source_id=k.source_id and v.version=k.source_version
+               where k.dataset_version=any($1::text[]) and $2=any(k.issues)
+                 and v.technical_status='verified'
+                 and (k.source_id=any($7) or
+                      (not (k.dataset_version=any($6::text[])) and not (k.source_id=any($8::text[]))))
+                 and ((not $5 and not (k.dataset_version=any($6))) or (
+                      ((k.dataset_version=any($6) and v.use_scope='general')
+                        or (v.human_legal_review='approved' and v.use_scope='public'))
+                      and exists (select 1 from banglog_plus.source_permissions p
+                        where p.source_id=v.source_id and p.source_version=v.version
+                          and p.external_llm_allowed and p.revoked_at is null
+                          and p.checked_at<=now() and p.expires_at>now())))
+             ), distinct_sources as (
+               select distinct on (source_id) * from candidates
+               order by source_id, (dataset_version=any($6)) desc, matches desc, id
+             )
+             select * from distinct_sources order by priority nulls last, matches desc, id limit 4`,
             [
-              [datasetVersion, officialDatasetVersion],
+              [datasetVersion, officialDatasetVersion, caseDatasetVersion],
               input.issue,
               input.observation,
               [
@@ -73,11 +90,14 @@ export class PostgresKnowledgeRetriever implements KnowledgeRetriever {
                 answerLabel("cause", input.cause),
                 answerLabel("otherClaim", input.otherClaim),
                 answerLabel("preexisting", input.preexisting),
+                visualContext,
               ]
                 .join(" ")
-                .slice(0, 2000),
+                .slice(0, 4096),
               this.publicUse,
-              officialDatasetVersion,
+              [officialDatasetVersion, caseDatasetVersion],
+              applicableSources(input),
+              conditionalSourceIds,
             ],
           )
         ).rows,
@@ -85,12 +105,10 @@ export class PostgresKnowledgeRetriever implements KnowledgeRetriever {
     if (signal.aborted) throw new AppError("CANCELLED", 409);
     if (!rows.length) throw new AppError("KNOWLEDGE_NOT_FOUND", 422);
     const parsed = knowledgeSchema.safeParse({
-      datasetVersion: rows.some(
-        (r) => r.dataset_version === officialDatasetVersion,
-      )
-        ? officialDatasetVersion
-        : datasetVersion,
-      method: "postgres-filter-keyword-1",
+      datasetVersion: [...new Set(rows.map((r) => r.dataset_version))]
+        .sort()
+        .join(" + "),
+      method: "postgres-fact-scope-2",
       passages: rows.map((r) => ({
         id: r.id,
         claimId: r.claim_id,
@@ -107,6 +125,7 @@ export class PostgresKnowledgeRetriever implements KnowledgeRetriever {
           !passesRepairTeamReview(r.source_id) ||
           (r.dataset_version === officialDatasetVersion &&
             !isVerifiedOfficialRow(r)) ||
+          (r.dataset_version === caseDatasetVersion && !isVerifiedCaseRow(r)) ||
           !s ||
           s.id !== r.source_id ||
           s.version !== r.source_version ||

@@ -1,3 +1,7 @@
+import { approvedLegalSeedSql } from "./approved-legal-seed.js";
+import { officialDatasetVersion } from "../server/sources/official.js";
+import { caseDatasetVersion } from "../server/sources/cases.js";
+import { AdminStore } from "../server/admin/store.js";
 import { releaseVersion } from "../shared/release.js";
 import { evaluateResearchRetrieval } from "./research-evaluation.js";
 import { Operations } from "../server/operations.js";
@@ -450,6 +454,8 @@ try {
     ...defaultIntake,
     issue: "surface" as const,
     observation: "floor-dent" as const,
+    description:
+      "입주 당시부터 장판에 찍힘이 있었는데 퇴실 시 원상회복 비용을 청구했어요.",
   };
   const retrieved = await retriever.retrieve(
     surface,
@@ -774,7 +780,7 @@ try {
       "version",
     ]);
     assert.equal(publicData.version, releaseVersion);
-    assert.equal(publicData.knowledge.length, 7);
+    assert.equal(publicData.knowledge.length, 0);
     assert.ok(!publicResponse.body.includes("release-test@example.invalid"));
     assert.ok(!publicResponse.body.includes(memberId));
     assert.ok(!publicResponse.body.includes("user_id"));
@@ -809,7 +815,7 @@ try {
       "public v1.3 dashboard exposes only aggregates and curated knowledge; private data and all mutations remain authenticated",
     );
     const status = await release.inject({ method: "GET", url: "/api/status" });
-    assert.equal(status.json().knowledge.count, 7);
+    assert.equal(status.json().knowledge.count, 0);
     assert.ok(!status.body.includes(secret));
     assert.equal(
       (
@@ -1035,6 +1041,48 @@ try {
   );
   await admin.query(await readFile("data/official-statutes.v2.sql", "utf8"));
   await admin.query(await readFile("data/official-statutes.v2.sql", "utf8"));
+  const seed = approvedLegalSeedSql();
+  await admin.query(`begin;
+${seed}
+commit;`);
+  await admin.query(`begin;
+${seed}
+commit;`);
+  const eligibleVersions = [officialDatasetVersion, caseDatasetVersion];
+  const permitFilter =
+    "where (source_id,source_version) in (select k.source_id,k.source_version from banglog_plus.knowledge_chunks k where k.dataset_version=any($1::text[]))";
+  // These temporary permissions test both sides of the clock regardless of run date.
+  await admin.query(
+    `update banglog_plus.source_permissions set checked_at=now()-interval '1 day', expires_at=now()+interval '1 day' ${permitFilter}`,
+    [eligibleVersions],
+  );
+  const active = await new AdminStore(repo).governance();
+  assert.equal(active.eligibility.official_general, 10);
+  assert.equal(active.eligibility.official_judgments, 5);
+  const moldFacts = {
+    ...defaultIntake,
+    description: "곰팡이를 뒤늦게 알렸고 벽지 피해가 더 커졌어요.",
+  };
+  const moldLookup = () =>
+    publicRetriever.retrieve(moldFacts, new AbortController().signal);
+  const moldIds = (await moldLookup()).passages.map((p) => p.source.id);
+  assert(moldIds.includes("2014na13609") && moldIds.includes("civil-634"));
+  const boiler = await publicRetriever.retrieve(
+    {
+      ...defaultIntake,
+      issue: "boiler",
+      observation: "heating",
+      contact: "cost",
+      contract: "모든 수리는 임차인이 부담한다",
+      description: "기존 보일러와 배관 전체 교체 비용을 청구했어요.",
+    },
+    new AbortController().signal,
+  );
+  assert(boiler.passages.some((p) => p.source.id === "94da34692"));
+  assert(boiler.passages.some((p) => p.source.id === "civil-623"));
+  pass(
+    "15 active, immutable approved versions and issue-specific precedent citations",
+  );
   const surfaceKnowledge = await new PostgresKnowledgeRetriever(
     repo,
     true,
@@ -1052,7 +1100,10 @@ try {
     "surface restoration retrieves both 615 and 654 without expert-approval claims",
   );
   const official = await lookup();
-  assert.equal(official.passages.length, 3);
+  assert.deepEqual(official.passages.map((p) => p.source.id).sort(), [
+    "civil-623",
+    "civil-634",
+  ]);
   assert(
     official.passages.every(
       (p) =>
@@ -1061,15 +1112,21 @@ try {
     ),
   );
   await admin.query(
-    "update banglog_plus.source_permissions set revoked_at=now() where source_version in ('2026-03-17.official-2026-11-10.v1','2026-03-17.official-2026-11-11.v2')",
+    `update banglog_plus.source_permissions set revoked_at=now() ${permitFilter}`,
+    [eligibleVersions],
   );
+  await admin.query(`begin;
+${seed}
+commit;`);
   await assert.rejects(lookup, { code: "KNOWLEDGE_NOT_FOUND" });
+  await assert.rejects(moldLookup, { code: "KNOWLEDGE_NOT_FOUND" });
   await admin.query(
-    "update banglog_plus.source_permissions set revoked_at=null,expires_at=now()-interval '1 hour' where source_version in ('2026-03-17.official-2026-11-10.v1','2026-03-17.official-2026-11-11.v2')",
+    `update banglog_plus.source_permissions set revoked_at=null, expires_at=now()-interval '1 second' ${permitFilter}`,
+    [eligibleVersions],
   );
-  await assert.rejects(lookup, { code: "KNOWLEDGE_NOT_FOUND" });
+  await assert.rejects(moldLookup, { code: "KNOWLEDGE_NOT_FOUND" });
   pass(
-    "official statutory general guidance: 3 exact verified chunks, idempotent insert, human approval remains pending; revoked/expired permissions block retrieval",
+    "seeding preserves revoked permissions; expired statutes and judgments cannot enter external retrieval",
   );
   // Dedicated deployment login must be a member of this private role, not superuser.
   await writeFile(
