@@ -68,6 +68,45 @@ const scenarios: {
     },
     requiredGroups: [["housing-14"]],
   },
+  {
+    name: "restoration-original-damage",
+    input: {
+      issue: "surface",
+      observation: "floor-dent",
+      discovered: "long",
+      preexisting: "yes",
+      contact: "cost",
+      description:
+        "입주 때부터 있었던 장판 찍힘을 입주 당일 사진과 점검표에 남겼어요. 퇴실 때 집주인이 전체 장판 원상회복 비용을 보증금에서 공제하겠다고 했어요. 기존 하자까지 돌려놓아야 하는지와 비교할 기록이 궁금해요.",
+    },
+    requiredGroups: [["2023da249661"], ["civil-615", "civil-654"]],
+  },
+  {
+    name: "fixture-return-damage",
+    input: {
+      issue: "fixture",
+      observation: "fridge",
+      installed: "original",
+      preexisting: "unknown",
+      contact: "cost",
+      otherClaim: "damage",
+      description:
+        "퇴거하면서 집에 있던 옵션 냉장고를 반환했어요. 집주인이 냉장고 문이 파손됐다며 제 과실을 이유로 손해배상을 청구했어요. 언제 손상됐는지는 다투고 있어 입주 당시 사진과 반환 상태, 기사 점검으로 무엇을 확인할지 알고 싶어요.",
+    },
+    requiredGroups: [["2018da291347"]],
+  },
+  {
+    name: "condensation-structure",
+    input: {
+      issue: "mold",
+      observation: "condensation",
+      contact: "replied",
+      discovered: "week",
+      description:
+        "창틀과 바닥에 물방울이 맺히는 결로가 생겼어요. 집주인은 환기 문제를 말하고 저는 단열과 방습 상태가 궁금해요. 단열층 상태나 환기 습도에 관한 기사 점검은 아직 없어요. 어느 부분을 나눠 확인해야 할까요?",
+    },
+    requiredGroups: [["2010da89876"]],
+  },
 ];
 const canonicalSources = [...statutes.sources, ...cases.sources];
 const canonicalChunks = [...statutes.chunks, ...cases.chunks];
@@ -203,11 +242,12 @@ async function main() {
     options: {
       "run-live": { type: "boolean", default: false },
       only: { type: "string" },
+      "all-cases": { type: "boolean", default: false },
       base: { type: "string", default: "https://banglog-plus.vercel.app" },
     },
   });
-  const selected = scenarios.filter(
-    (s) => !values.only || s.name === values.only,
+  const selected = scenarios.filter((s, index) =>
+    values.only ? s.name === values.only : values["all-cases"] || index < 4,
   );
   if (!selected.length) throw Error("Unknown scenario");
   for (const s of selected)
@@ -259,12 +299,13 @@ async function main() {
   if (typeof token !== "string" || !token) throw Error("Session token missing");
   let failures = 0;
   try {
-    for (const scenario of selected) {
+    for (const [index, scenario] of selected.entries()) {
       const intake = intakeSchema.parse({
         ...defaultIntake,
         safety: "none",
         discovered: "week",
         ...scenario.input,
+        inputVersion: index + 1,
       });
       try {
         const response = await request(

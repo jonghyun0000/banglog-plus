@@ -31,4 +31,4 @@
 
 검색은 문제 유형에 더해 통지 지연 및 피해 확대, 기존 하자와 퇴실 복구, 수선 특약, 구분소유와 공용부분 등 입력 사실을 사용한다. 사용 권한과 문구가 일치하는 자료 중 최대 4개를 GPT에 제공하고, 결과를 보내기 전 각 행동의 인용을 검색 결과와 대조한다. 이 자료에 대한 운영 이용권한 재점검 시점은 2027년 3월 2일 09시(한국시간)이다.
 
-판결 해시는 `python3 scripts/verify-judgment-originals.py`로 재확인한다. 운영 GPT 검증은 `npx tsx scripts/verify-legal-live.ts --run-live`로 명시적으로 실행하며 테스트용 세션을 정리한다.
+판결 해시는 `python3 scripts/verify-judgment-originals.py`로 재확인한다. 운영 GPT 검증은 `npx tsx scripts/verify-legal-live.ts --run-live`로 명시적으로 실행하며 테스트용 세션을 정리한다. 기본 네 사례에 퇴실 원상회복·옵션 장비 반환·구조적 결로 사례를 더해 판례 5개 전부의 인용을 확인하려면 `--all-cases`를 추가한다.
