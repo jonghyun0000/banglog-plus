@@ -31,105 +31,257 @@
   color: #fff;
   background: #204fb8;
 }
-.us-guide {
-  margin: 26px 0;
+/* State choice sits beside the same country control used on the Korean home. */
+.us-location-row {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.us-state-field {
   display: grid;
-  gap: 16px;
-}
-.us-guide h1 {
-  font-size: clamp(1.65rem, 7vw, 2rem);
-  line-height: 1.22;
-}
-.us-intro {
+  flex: 1 1 114px;
+  min-width: min(114px, 100%);
+  gap: 3px;
   color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
 }
-.us-field {
-  display: grid;
-  gap: 5px;
-  font-weight: 650;
+.us-state-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border-color: #bac7d9;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1rem;
 }
-.us-field select {
-  font-weight: 450;
-  min-height: 46px;
-  padding: 9px 12px;
+.us-safety-slot {
+  margin: 4px 0 12px;
 }
-.us-field-note {
-  margin-top: -8px;
-}
-.us-check {
+.us-risk,
+.us-option {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  color: #374151;
-  line-height: 1.5;
+  cursor: pointer;
 }
-.us-check input {
+.us-risk {
+  align-items: center;
+  min-height: 44px;
+  color: #475569;
+  font-size: 0.875rem;
+}
+.us-risk input,
+.us-option input {
+  flex: 0 0 18px;
   width: 18px;
   height: 18px;
-  margin-top: 3px;
-  flex-shrink: 0;
+  margin: 0;
   accent-color: var(--blue);
 }
-.us-risk,
-.us-notice,
-.us-emergency,
-.us-source {
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: white;
-}
-.us-emergency {
-  background: #fff5f4;
-  color: #751a14;
+.us-emergency h2 {
+  font-size: 1.125rem;
 }
 .us-emergency a {
-  color: #751a14;
-  display: inline-block;
-  padding-top: 8px;
-  font-weight: 700;
+  font-size: 1rem;
 }
-.us-source {
-  margin-top: 10px;
-  display: grid;
-  gap: 8px;
+.us-question .choices,
+.us-question .issue-list,
+.us-review .review-list {
+  margin-top: 16px;
+}
+.us-question .issue-option > span:nth-child(2) {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
+.us-question .issue-option > svg:last-child {
+  flex: 0 0 22px;
+}
+.us-question .question-context {
+  flex-wrap: wrap;
+}
+.us-progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  border: 0;
+  border-radius: 20px;
+  margin: 8px 0 18px;
+  overflow: hidden;
+  appearance: none;
+  accent-color: var(--blue);
+  background: #e2e8f0;
+  color: var(--blue);
+}
+.us-progress::-webkit-progress-bar {
+  background: #e2e8f0;
+}
+.us-progress::-webkit-progress-value {
+  border-radius: 20px;
+  background: var(--blue);
+}
+.us-progress::-moz-progress-bar {
+  border-radius: 20px;
+  background: var(--blue);
+}
+.us-review .us-review-answer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  grid-column: 1 / -1;
+}
+.us-review-answer button {
+  flex-shrink: 0;
+}
+.us-review .us-review-options {
+  display: grid;
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 0;
+  border: 0;
+}
+.us-review-options legend {
+  margin: 0 0 8px;
+  font-size: 0.9375rem;
+}
+.us-option {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 13px 14px;
+  background: var(--surface);
+  line-height: 1.5;
+}
+.us-option input {
+  margin-top: 3px;
+}
+.us-option:has(input:checked) {
+  border-color: var(--blue);
+  background: #eff6ff;
+}
+.us-option small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  margin-top: 3px;
+}
+.us-review .actions {
+  margin-top: 18px;
+}
+.us-result {
+  padding-top: 12px;
+}
+.us-result .us-mode-notice {
+  margin: 0 0 16px;
+}
+.us-result .us-result-card {
+  margin: 0 0 12px;
+  padding: clamp(16px, 3vw, 24px);
+}
+.us-result-card h2 {
+  font-size: 1.125rem;
+}
+.us-source {
+  overflow-wrap: anywhere;
+  padding: 12px 0 0;
+}
+.us-source + .us-source {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
 .us-source h3 {
-  margin: 0;
+  margin: 0 0 6px;
   font-size: 1rem;
+}
+.us-source .small {
+  margin-top: 4px;
+}
+.us-source:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
 }
 .us-steps {
   list-style-type: decimal;
-  padding-left: 1.5rem;
-  margin: 0;
+  padding-left: 1.65rem;
+  margin: 10px 0 0;
+}
+.us-steps li {
+  padding-inline-start: 3px;
+}
+.us-steps li::marker {
+  color: #234f9e;
+  font-weight: 700;
 }
 .us-steps li + li {
   margin-top: 12px;
 }
 .us-step-source {
-  display: inline-block;
-  font-size: 0.875rem;
-  margin-inline-start: 6px;
-}
-.us-region {
-  color: #224aa0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  font-size: 0.8125rem;
   font-weight: 650;
-  font-size: 0.875rem;
+}
+.us-reading {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 12px;
+}
+.us-reading li a,
+.us-resources > a {
+  display: inline-block;
+  padding: 8px 0;
+}
+.us-resources section + a {
+  border-top: 1px solid var(--line);
+  display: block;
+  padding-top: 12px;
 }
 .us-notice {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
   background: #edf3ff;
   color: #234176;
 }
-.us-reading {
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
+@media (max-width: 400px) {
+  .us-location-row {
+    column-gap: 8px;
+  }
+  .us-location-row .country-picker button {
+    padding-inline: 6px;
+    font-size: 0.8125rem;
+  }
+  .us-state-field {
+    flex-basis: 6.25rem;
+    min-width: min(6.25rem, 100%);
+  }
 }
-.us-reading li a {
-  display: inline-block;
-  padding-block: 7px;
-}
-.us-source:focus {
-  outline: 2px solid var(--blue);
+@media (max-width: 480px) and (max-height: 700px) {
+  .us-shell .home-copy {
+    padding-top: 12px;
+  }
+  .us-shell .home-audience {
+    margin-block: 0 8px;
+  }
+  .us-shell .home-description {
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+  .us-shell .home-issues,
+  .us-shell .home-benefits {
+    margin-top: 12px;
+  }
+  .us-shell .home-benefits {
+    padding: 10px 2px;
+  }
+  .us-shell .home-benefits span {
+    margin-bottom: 4px;
+  }
+  .us-shell .home {
+    gap: 14px;
+  }
 }

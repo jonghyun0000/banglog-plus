@@ -1,3 +1,4 @@
+import { GuideFooter } from "../components/ui/GuideFooter";
 import { ServiceMenu } from "../components/ui/ServiceMenu";
 import { CountryPicker } from "../features/jurisdiction/CountryPicker";
 import {
@@ -14,7 +15,7 @@ import type {
   PhotoView,
 } from "../../shared/photo";
 import { supportsPhotoDeviceDetails } from "../../shared/photo";
-import { publicDashboardAllowed, releaseLabel } from "../../shared/release";
+import { publicDashboardAllowed } from "../../shared/release";
 import { localizedRepairMessage } from "./localized-message";
 import { EnglishGuide } from "../features/analysis/EnglishGuide";
 import { EnglishPrivacy } from "./EnglishPrivacy";
@@ -1081,16 +1082,7 @@ export default function App() {
           </p>
         </section>
       )}
-      <footer className="app-footer">
-        <small>
-          {language === "en" ? "Banglog Plus" : "방로그 Plus"} {releaseLabel} ·{" "}
-          {config && !config.publicLaunch
-            ? t(config.ai === "mock" ? "데모" : "연결 검증")
-            : language === "en"
-              ? "Pilot"
-              : "팀 체험 버전"}
-        </small>
-      </footer>
+      <GuideFooter config={config} />
     </div>
   );
 }

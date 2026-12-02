@@ -53,9 +53,15 @@ test("the English mobile menu keeps the US form and jurisdiction when dismissed"
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?lang=en");
   const state = page.getByLabel("State where you rent");
-  const issue = page.getByLabel("What happened?");
   await state.selectOption("NY");
-  await issue.selectOption("heat");
+  await page
+    .getByRole("button", { name: "Check a repair problem", exact: true })
+    .click();
+  await page.getByRole("button", { name: /^No heat or hot water/ }).click();
+  const contactQuestion = page.getByRole("heading", {
+    name: "Have you contacted the landlord or manager?",
+  });
+  await expect(contactQuestion).toBeVisible();
   let statusRequests = 0;
   await page.route("**/api/status", async (route) => {
     statusRequests++;
@@ -94,8 +100,17 @@ test("the English mobile menu keeps the US form and jurisdiction when dismissed"
   expect(statusRequests).toBe(2);
   await page.mouse.click(2, 2);
   await expect(menu).toBeHidden();
-  await expect(state).toHaveValue("NY");
-  await expect(issue).toHaveValue("heat");
+  await expect(contactQuestion).toBeVisible();
+  await page
+    .getByRole("button", { name: "I’ve reported it", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Review your answers" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("No heat or hot water", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/New York/).first()).toBeVisible();
 });
 
 test("keyboard navigation in the service menu returns focus on Escape", async ({
