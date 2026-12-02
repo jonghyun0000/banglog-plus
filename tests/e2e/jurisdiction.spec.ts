@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { openServiceMenu } from "../helpers/service-menu";
 import {
   basicUsGuide,
   type UsGuideInput,
@@ -76,7 +77,8 @@ test("US entered in Korean allows all states and DC, and an unknown state persis
   await page.getByLabel("State where you rent").selectOption("unknown");
   await page.reload();
   await expect(page.getByLabel("State where you rent")).toHaveValue("unknown");
-  await page.getByRole("link", { name: "My South Korea records" }).click();
+  const menu = await openServiceMenu(page, "en");
+  await menu.getByRole("link", { name: /my South Korea records/i }).click();
   await expect(
     page.getByText("South Korea · Your account and saved Korean repair guides"),
   ).toBeVisible();

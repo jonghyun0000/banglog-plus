@@ -1,3 +1,4 @@
+import { openServiceMenu } from "../helpers/service-menu";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 const example = {
@@ -32,7 +33,7 @@ const example = {
     },
   ],
 };
-test("v1.5 home invites login and keeps collapsed status below main content", async ({
+test("mobile home opens records and fetches live status only when requested in the menu", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -49,49 +50,44 @@ test("v1.5 home invites login and keeps collapsed status below main content", as
     }),
   );
   let statusCalls = 0;
-  await page.route("**/api/status", (r) => {
-    statusCalls++;
-    return r.fulfill({
-      json: {
-        version: "1.5.0",
-        api: "connected",
-        database: "connected",
-        checkedAt: new Date().toISOString(),
-        knowledge: { count: 7, version: "test" },
-        ai: {
-          mode: "mock",
-          configured: false,
-          lastSuccess: null,
-          lastFailure: null,
-        },
-        login: { email: false, google: false, kakao: false },
-        legalReview: "pending",
-      },
-    });
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/status") statusCalls++;
   });
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "로그인해서 기록을 확인해 보세요" }),
+    page.getByRole("heading", { name: "집 수리비, 누가 부담하나요?" }),
   ).toBeVisible();
-  await expect(page.locator(".mode-label")).toHaveText("v1.5");
-  const status = page
-    .locator(".app-footer")
-    .getByRole("button", { name: "연결 상태 확인" });
-  await expect(status).toHaveAttribute("aria-expanded", "false");
-  expect(statusCalls).toBe(0);
-  const main = await page.locator("#main").boundingBox();
-  const footer = await page.locator(".app-footer").boundingBox();
-  expect(footer!.y).toBeGreaterThanOrEqual(main!.y + main!.height);
+  await expect(
+    page.getByRole("heading", { name: "로그인해서 기록을 확인해 보세요" }),
+  ).toHaveCount(0);
+  await expect(page.locator("footer")).toContainText("v1.5");
   await page.screenshot({
     path: "docs/screenshots/v11-home-mobile.png",
     fullPage: true,
   });
+  const menu = await openServiceMenu(page);
+  const status = menu.getByRole("button", {
+    name: "연결 상태 확인",
+    exact: true,
+  });
+  await expect(status).toHaveAttribute("aria-expanded", "false");
+  expect(statusCalls).toBe(0);
+  const responded = page.waitForResponse(
+    (r) => new URL(r.url()).pathname === "/api/status",
+  );
   await status.click();
-  await expect(page.getByText("v1.5.0", { exact: true })).toBeVisible();
+  const response = await responded;
+  expect(response.ok()).toBe(true);
+  const health = await response.json();
+  expect(health.api).toBe("connected");
+  await expect(
+    menu.getByText("v" + health.version, { exact: true }),
+  ).toBeVisible();
   expect(statusCalls).toBe(1);
-  await page
-    .getByRole("button", { name: "로그인하고 기록 보기", exact: true })
+  await menu
+    .getByRole("button", { name: "로그인해서 내 기록 보기", exact: true })
     .click();
+  await expect(menu).toBeHidden();
   await expect(
     page.getByRole("heading", { name: "로그인해서 기록을 확인해 보세요" }),
   ).toBeVisible();

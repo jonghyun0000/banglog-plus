@@ -1,3 +1,4 @@
+import { openRepairLog } from "../helpers/service-menu";
 import { test, expect, type Page, type Request } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { makeAnalysis } from "../../shared/analysis";
@@ -240,7 +241,7 @@ test("technician before contact, hidden answers, and a separately consented foll
   await tap(page, "이 기기에 기록 저장");
   await expect(page.getByRole("status")).toContainText("이 기기에 저장했어요");
   await page.reload();
-  await tap(page, "수선 요청·퇴실 기록장");
+  await openRepairLog(page);
   await page.getByLabel("저장된 수선 기록").selectOption({ index: 1 });
   await tap(page, "2 연락·응답");
   await expect(page.getByLabel("실제 전달 시각")).toHaveValue(
@@ -299,7 +300,7 @@ test("technician before contact, hidden answers, and a separately consented foll
     fullPage: true,
   });
   await page.reload();
-  await tap(page, "수선 요청·퇴실 기록장");
+  await openRepairLog(page);
   await page.getByLabel("저장된 수선 기록").selectOption({ index: 1 });
   await expect(page.getByText(/^안내 1 ·/)).toBeVisible();
   await expect(page.getByText(/^안내 2 ·/)).toBeVisible();

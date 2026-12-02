@@ -1,3 +1,4 @@
+import { ServiceMenu } from "../components/ui/ServiceMenu";
 import { CountryPicker } from "../features/jurisdiction/CountryPicker";
 import {
   readResidence,
@@ -13,7 +14,7 @@ import type {
   PhotoView,
 } from "../../shared/photo";
 import { supportsPhotoDeviceDetails } from "../../shared/photo";
-import { releaseLabel } from "../../shared/release";
+import { publicDashboardAllowed, releaseLabel } from "../../shared/release";
 import { localizedRepairMessage } from "./localized-message";
 import { EnglishGuide } from "../features/analysis/EnglishGuide";
 import { EnglishPrivacy } from "./EnglishPrivacy";
@@ -70,7 +71,7 @@ type Screen =
   | "feedback"
   | "privacy"
   | "references";
-type Location = { screen: Screen; step: number };
+type Location = { screen: Screen; step: number; fromMenu?: boolean };
 export default function App() {
   const { language, setLanguage, t } = useLanguage();
   const [residence, setResidence] = useState(() => readResidence(language));
@@ -135,20 +136,23 @@ export default function App() {
   const busy = useRef(false);
   const version = useRef(1);
   const [editingQuestion, setEditingQuestion] = useState(false);
-  const go = useCallback((next: Screen, nextStep = 0, replace = false) => {
-    const value = { screen: next, step: nextStep };
-    const url = new URL(window.location.href);
-    if (next !== "account" && url.searchParams.has("account")) {
-      url.searchParams.delete("account");
-      url.searchParams.delete("code");
-      if (new URLSearchParams(url.hash.slice(1)).has("access_token"))
-        url.hash = "";
-    }
-    window.history[replace ? "replaceState" : "pushState"](value, "", url);
-    setLocation(value);
-    setError("");
-    setNotice("");
-  }, []);
+  const go = useCallback(
+    (next: Screen, nextStep = 0, replace = false, fromMenu = false) => {
+      const value = { screen: next, step: nextStep, fromMenu };
+      const url = new URL(window.location.href);
+      if (next !== "account" && url.searchParams.has("account")) {
+        url.searchParams.delete("account");
+        url.searchParams.delete("code");
+        if (new URLSearchParams(url.hash.slice(1)).has("access_token"))
+          url.hash = "";
+      }
+      window.history[replace ? "replaceState" : "pushState"](value, "", url);
+      setLocation(value);
+      setError("");
+      setNotice("");
+    },
+    [],
+  );
   function goHome() {
     const request = pending.current;
     if (request) {
@@ -465,11 +469,11 @@ export default function App() {
         language,
       ))
     : "";
-  function openRepair(request: RepairImport | null = null) {
+  function openRepair(request: RepairImport | null = null, fromMenu = false) {
     setRepairImport(request);
     setRepairFrom(screen);
     setRepairOpened(true);
-    go("repair");
+    go("repair", 0, false, fromMenu);
   }
   function linkRepair() {
     if (!result || !canLinkGuide(result)) return;
@@ -559,6 +563,8 @@ export default function App() {
         />
       </Suspense>
     );
+  const showKoreanUtilities =
+    residence.country === "KR" && screen !== "loading";
   return (
     <div
       className={`app-shell ${language === "en" ? "english-shell " : ""}${screen === "questions" ? "question-shell" : screen === "result" && showResult ? "result-shell" : ""}`}
@@ -580,21 +586,6 @@ export default function App() {
           {language === "en" ? "Banglog" : "방로그"} <span>Plus</span>
         </button>
         <button
-          className="text-button account-entry"
-          onClick={() => go("account")}
-        >
-          {t("로그인 · 내 기록")}
-        </button>
-        {config && (
-          <span className="mode-label">
-            {config.publicLaunch
-              ? releaseLabel
-              : config.ai === "mock"
-                ? t("데모")
-                : t("연결 검증")}
-          </span>
-        )}
-        <button
           className="text-button language-switch"
           type="button"
           lang={language === "en" ? "ko" : "en"}
@@ -611,6 +602,31 @@ export default function App() {
         >
           {language === "en" ? "한국어" : "English"}
         </button>
+        <ServiceMenu
+          key={screen}
+          onAccount={
+            screen !== "loading" && screen !== "account"
+              ? () => go("account", 0, false, true)
+              : undefined
+          }
+          onRepair={
+            showKoreanUtilities && screen !== "repair"
+              ? () => openRepair(null, true)
+              : undefined
+          }
+          onReferences={
+            showKoreanUtilities && screen !== "references"
+              ? () => go("references", 0, false, true)
+              : undefined
+          }
+          onPrivacy={
+            showKoreanUtilities && screen !== "privacy"
+              ? () => go("privacy", 0, false, true)
+              : undefined
+          }
+          connection={<Status compact language={language} />}
+          showAdmin={publicDashboardAllowed()}
+        />
       </header>
       <main id="main">
         <div className="top-nav">
@@ -619,7 +635,9 @@ export default function App() {
               className="back-button"
               aria-label={t("뒤로가기")}
               onClick={() => {
-                if (screen === "questions" && editingQuestion) {
+                if (location.fromMenu) {
+                  window.history.back();
+                } else if (screen === "questions" && editingQuestion) {
                   setEditingQuestion(false);
                   go("review");
                 } else if (screen === "questions" && step > 0)
@@ -677,16 +695,8 @@ export default function App() {
               : "한국 서비스 · 회원 계정과 한국에서 저장한 수리 기록"}
           </p>
         )}
-        {(screen === "home" ||
-          (screen === "account" && residence.country === "KR")) && (
-          <div className="home-country-row">
-            {screen === "home" && (
-              <CountryPicker country="KR" onChange={changeCountry} />
-            )}
-            <button className="text-button" onClick={() => openRepair()}>
-              {t("수선 요청·퇴실 기록장")}
-            </button>
-          </div>
+        {screen === "home" && (
+          <CountryPicker country="KR" onChange={changeCountry} />
         )}
         {repairOpened && (
           <div hidden={screen !== "repair"}>
@@ -753,8 +763,6 @@ export default function App() {
           <Home
             onStart={() => go("issue")}
             onLighting={() => pick("fixture", "light-unknown")}
-            onPrivacy={() => go("privacy")}
-            onReferences={() => go("references")}
           />
         )}
         {screen === "references" && <References onStart={() => go("issue")} />}
@@ -1032,19 +1040,6 @@ export default function App() {
             </Button>
           </>
         )}
-        {screen === "home" && (
-          <section className="history-invite">
-            <h2>{t("로그인해서 기록을 확인해 보세요")}</h2>
-            <p>
-              {t(
-                "저장한 수리 안내와 집주인에게 보낼 문구를 다시 볼 수 있어요. 처음 이용할 때는 로그인 없이 시작해도 괜찮아요.",
-              )}
-            </p>
-            <Button secondary onClick={() => go("account")}>
-              {t("로그인하고 기록 보기")}
-            </Button>
-          </section>
-        )}
       </main>
       {api.hasSession() && (
         <section className="session-footer" aria-label={t("현재 세션 관리")}>
@@ -1087,28 +1082,14 @@ export default function App() {
         </section>
       )}
       <footer className="app-footer">
-        <nav aria-label={t("하단 메뉴")}>
-          <a href="/admin">{t("공개 관리자 화면")}</a>
-          <button className="text-button" onClick={() => go("privacy")}>
-            {t("개인정보 안내")}
-          </button>
-        </nav>
         <small>
-          {language === "en"
-            ? `Banglog Plus ${releaseLabel} · Pilot`
-            : `방로그 Plus ${releaseLabel} · 팀 체험 버전`}
+          {language === "en" ? "Banglog Plus" : "방로그 Plus"} {releaseLabel} ·{" "}
+          {config && !config.publicLaunch
+            ? t(config.ai === "mock" ? "데모" : "연결 검증")
+            : language === "en"
+              ? "Pilot"
+              : "팀 체험 버전"}
         </small>
-        {config?.publicLaunch &&
-          (language === "en" ? (
-            <details>
-              <summary>Service status (Korean)</summary>
-              <div lang="ko">
-                <Status compact />
-              </div>
-            </details>
-          ) : (
-            <Status compact />
-          ))}
       </footer>
     </div>
   );

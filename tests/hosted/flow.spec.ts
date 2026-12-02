@@ -1,3 +1,4 @@
+import { openServiceMenu } from "../helpers/service-menu";
 import type { Page } from "@playwright/test";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -116,7 +117,20 @@ test("reference library keeps court scopes separate from the demo result", async
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "수리 전 참고 판례 보기" }).click();
+  const statusRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/status")
+      statusRequests.push(request.url());
+  });
+  const menu = await openServiceMenu(page);
+  await menu
+    .getByRole("button", { name: "연결 상태 확인", exact: true })
+    .click();
+  await expect(
+    menu.getByText("이 체험판은 브라우저에서 실행돼요.", { exact: false }),
+  ).toBeVisible();
+  expect(statusRequests).toEqual([]);
+  await menu.getByRole("button", { name: "수리 전 참고 판례 보기" }).click();
   await expect(
     page.getByRole("heading", { name: "비슷한 사건도 조건이 달라요" }),
   ).toBeVisible();
