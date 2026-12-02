@@ -61,6 +61,7 @@ for (const fallback of [true, false])
       page.getByRole("button", { name, exact: true }).click();
     await page.goto("/");
     await click("Switch to English");
+    await click("South Korea");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "Who pays?",

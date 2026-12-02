@@ -1,7 +1,28 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import usHousing from "./data/us-housing-law.v1.json" with { type: "json" };
+
 export default defineConfig({
+  define: {
+    __US_STATUTE_DIRECTORY__: JSON.stringify(
+      usHousing.sources
+        .filter(
+          (s) =>
+            s.technicalStatus === "verified" &&
+            s.permissionStatus === "permitted",
+        )
+        .map(({ id, title, titleEn, url, jurisdiction, issues, trigger }) => ({
+          id,
+          title,
+          titleEn,
+          url,
+          jurisdiction,
+          issues,
+          trigger,
+        })),
+    ),
+  },
   plugins: [react(), tailwindcss()],
   optimizeDeps: { include: ["@supabase/supabase-js"] },
   server: {

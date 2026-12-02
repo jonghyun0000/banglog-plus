@@ -1,3 +1,10 @@
+import {
+  readUsSources,
+  usSourceApprovalDigest,
+} from "../server/sources/us-housing.js";
+import type { UsGuideInput } from "../shared/us-guide.js";
+import { usLegalApprovalSql, usLegalSeedSql } from "./us-legal-seed.js";
+import usManifest from "../data/us-housing-law.v1.json" with { type: "json" };
 import { approvedLegalSeedSql } from "./approved-legal-seed.js";
 import { officialDatasetVersion } from "../server/sources/official.js";
 import { caseDatasetVersion } from "../server/sources/cases.js";
@@ -238,8 +245,120 @@ try {
   const rls = await admin.query(
     "select count(*)::int as n from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='banglog_plus' and c.relkind='r' and c.relrowsecurity and c.relforcerowsecurity",
   );
-  assert.equal(rls.rows[0].n, 24);
-  pass("RLS enabled and forced on all 24 tables");
+  assert.equal(rls.rows[0].n, 25);
+  pass("RLS enabled and forced on all 25 tables");
+  const usSeed = () =>
+    admin!.query(`begin;
+${usLegalSeedSql()}
+commit;`);
+  await usSeed();
+  await usSeed();
+  assert.equal(
+    (
+      await admin.query(
+        "select count(*)::int as n from banglog_plus.us_legal_sources",
+      )
+    ).rows[0].n,
+    usManifest.sources.length,
+  );
+  const visibleUs = () =>
+    repo!.transaction("", async (c) =>
+      (
+        await c.query("select source_id from banglog_plus.us_legal_sources")
+      ).rows.map((r) => r.source_id),
+    );
+  assert.deepEqual(await visibleUs(), []);
+  // Activate the reviewed release explicitly, using a synthetic valid window for this test.
+  await admin.query(
+    "update banglog_plus.us_legal_sources set checked_at=now()-interval '1 day', expires_at=now()+interval '1 day'",
+  );
+  await admin.query(usLegalApprovalSql());
+  assert.equal((await visibleUs()).length, usManifest.sources.length);
+  await admin.query(
+    "update banglog_plus.us_legal_sources set approval_sha256=null, external_llm_allowed=false",
+  );
+
+  const usId = usManifest.sources[0].id;
+  await assert.rejects(
+    () =>
+      admin!.query(
+        "update banglog_plus.us_legal_sources set metadata='{}' where source_id=$1",
+        [usId],
+      ),
+    /immutable/,
+  );
+  await assert.rejects(
+    () =>
+      repo!.transaction("", (c) =>
+        c.query(
+          "update banglog_plus.us_legal_sources set external_llm_allowed=true",
+        ),
+      ),
+    /permission denied/,
+  );
+  await assert.rejects(
+    () =>
+      admin!.query(
+        "update banglog_plus.us_legal_sources set external_llm_allowed=true where source_id=$1",
+        [usId],
+      ),
+    /check constraint/,
+  );
+  // Time and grant changes below affect only this isolated test database.
+  await admin.query(
+    "update banglog_plus.us_legal_sources set approval_sha256=repeat('a',64), checked_at=now()-interval '1 day', expires_at=now()+interval '1 day' where source_id=$1",
+    [usId],
+  );
+  assert.deepEqual(await visibleUs(), [usId]);
+  await admin.query(
+    "update banglog_plus.us_legal_sources set revoked_at=now() where source_id=$1",
+    [usId],
+  );
+  await usSeed();
+  assert.deepEqual(await visibleUs(), []);
+  await admin.query(
+    "update banglog_plus.us_legal_sources set revoked_at=null, expires_at=now()-interval '1 minute' where source_id=$1",
+    [usId],
+  );
+  assert.deepEqual(await visibleUs(), []);
+  pass(
+    "US legal versions are immutable, re-import preserves approval and only approved, current grants are visible to the runtime",
+  );
+  for (const source of usManifest.sources) {
+    const chunk = usManifest.chunks.find(
+      (c) => c.sourceId === source.id && c.sourceVersion === source.version,
+    );
+    await admin.query(
+      "update banglog_plus.us_legal_sources set approval_sha256=$2, external_llm_allowed=true, revoked_at=null, checked_at=now()-interval '1 day', expires_at=now()+interval '1 day' where source_id=$1 and version=$3",
+      [source.id, usSourceApprovalDigest(source, chunk), source.version],
+    );
+  }
+  const usHeat: UsGuideInput = {
+    country: "US",
+    state: "CA",
+    language: "en",
+    issue: "heat",
+    contact: "reported",
+    danger: false,
+    aiConsent: false,
+  };
+  for (const state of ["CA", "NY", "TX", "unknown"]) {
+    const matches = await readUsSources(repo, { ...usHeat, state });
+    assert.equal(matches.length > 0, ["CA", "NY"].includes(state));
+    assert(matches.every((hit) => hit.citation.jurisdiction === "US-" + state));
+  }
+  const publicHousing = await readUsSources(repo, {
+    ...usHeat,
+    state: "TX",
+    hudHousing: true,
+  });
+  assert(
+    publicHousing.length > 0 &&
+      publicHousing.every((hit) => hit.citation.jurisdiction === "US-FED"),
+  );
+  pass(
+    "US runtime reads only the chosen jurisdiction and adds PHA-specific sources only on explicit selection",
+  );
   await assert.rejects(() =>
     admin!.query(
       "update banglog_plus.legal_source_versions set location='changed'",

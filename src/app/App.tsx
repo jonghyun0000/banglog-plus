@@ -1,3 +1,9 @@
+import { CountryPicker } from "../features/jurisdiction/CountryPicker";
+import {
+  readResidence,
+  saveResidence,
+  type Residence,
+} from "../features/jurisdiction/residence";
 import { AnalysisProgress } from "../components/ui/AnalysisProgress";
 import { useLanguage } from "./language";
 import type {
@@ -36,6 +42,11 @@ import { Result } from "../features/analysis/Result";
 import { Message } from "../features/message/Message";
 import { Feedback } from "../features/feedback/Feedback";
 import { Button, SectionTitle } from "../components/ui/Elements";
+const UsRepairGuide = lazy(() =>
+  import("../features/jurisdiction/UsRepairGuide").then((module) => ({
+    default: module.UsRepairGuide,
+  })),
+);
 const Account = lazy(() =>
   import("../features/account/Account").then((module) => ({
     default: module.Account,
@@ -62,6 +73,10 @@ type Screen =
 type Location = { screen: Screen; step: number };
 export default function App() {
   const { language, setLanguage, t } = useLanguage();
+  const [residence, setResidence] = useState(() => readResidence(language));
+  const [accountEntry] = useState(() =>
+    new URLSearchParams(window.location.search).has("account"),
+  );
   const [location, setLocation] = useState<Location>({
     screen: new URLSearchParams(window.location.search).has("account")
       ? "account"
@@ -69,6 +84,16 @@ export default function App() {
     step: 0,
   });
   const { screen } = location;
+  const showingUS =
+    residence.country === "US" && !(accountEntry && screen === "account");
+  function selectResidence(next: Residence) {
+    saveResidence(next);
+    setResidence(next);
+  }
+  useEffect(() => {
+    if (!residence.chosen && residence.country === "US")
+      saveResidence(residence);
+  }, [residence]);
   const [repairOpened, setRepairOpened] = useState(false);
   const [input, setInput] = useState<Intake>({ ...defaultIntake });
   const step =
@@ -112,7 +137,14 @@ export default function App() {
   const [editingQuestion, setEditingQuestion] = useState(false);
   const go = useCallback((next: Screen, nextStep = 0, replace = false) => {
     const value = { screen: next, step: nextStep };
-    window.history[replace ? "replaceState" : "pushState"](value, "");
+    const url = new URL(window.location.href);
+    if (next !== "account" && url.searchParams.has("account")) {
+      url.searchParams.delete("account");
+      url.searchParams.delete("code");
+      if (new URLSearchParams(url.hash.slice(1)).has("access_token"))
+        url.hash = "";
+    }
+    window.history[replace ? "replaceState" : "pushState"](value, "", url);
     setLocation(value);
     setError("");
     setNotice("");
@@ -130,6 +162,7 @@ export default function App() {
     go("home");
   }
   useEffect(() => {
+    if (showingUS) return;
     let alive = true;
     api
       .config()
@@ -145,7 +178,7 @@ export default function App() {
     return () => {
       alive = false;
     };
-  }, [configAttempt]);
+  }, [configAttempt, showingUS]);
   useEffect(() => {
     window.history.replaceState(
       {
@@ -497,6 +530,35 @@ export default function App() {
         onSave={() => go("account")}
       />
     ) : null;
+  function changeCountry(country: Residence["country"]) {
+    const state =
+      country === "US" && language === "en" && !residence.state
+        ? "CA"
+        : residence.state;
+    selectResidence({ country, state, chosen: true });
+    if (country !== residence.country) go("home", 0, true);
+  }
+
+  if (showingUS)
+    return (
+      <Suspense
+        fallback={
+          <p role="status">
+            {language === "en"
+              ? "Loading the U.S. guide…"
+              : "미국 안내를 불러오고 있어요…"}
+          </p>
+        }
+      >
+        <UsRepairGuide
+          state={residence.state}
+          onState={(state) =>
+            selectResidence({ country: "US", state, chosen: true })
+          }
+          onCountry={changeCountry}
+        />
+      </Suspense>
+    );
   return (
     <div
       className={`app-shell ${language === "en" ? "english-shell " : ""}${screen === "questions" ? "question-shell" : screen === "result" && showResult ? "result-shell" : ""}`}
@@ -537,7 +599,15 @@ export default function App() {
           type="button"
           lang={language === "en" ? "ko" : "en"}
           aria-label={language === "en" ? "한국어로 전환" : "Switch to English"}
-          onClick={() => setLanguage(language === "en" ? "ko" : "en")}
+          onClick={() => {
+            const next = language === "en" ? "ko" : "en";
+            if (next === "en" && screen === "home" && !residence.chosen) {
+              selectResidence({ country: "US", state: "CA", chosen: false });
+            } else if (next === "en" && !residence.chosen) {
+              selectResidence({ ...residence, chosen: true });
+            }
+            setLanguage(next);
+          }}
         >
           {language === "en" ? "한국어" : "English"}
         </button>
@@ -600,10 +670,23 @@ export default function App() {
             </p>
           )}
         </div>
-        {["home", "account"].includes(screen) && (
-          <button className="text-button" onClick={() => openRepair()}>
-            {t("수선 요청·퇴실 기록장")}
-          </button>
+        {screen === "account" && residence.country === "US" && (
+          <p className="us-notice">
+            {language === "en"
+              ? "South Korea · Your account and saved Korean repair guides"
+              : "한국 서비스 · 회원 계정과 한국에서 저장한 수리 기록"}
+          </p>
+        )}
+        {(screen === "home" ||
+          (screen === "account" && residence.country === "KR")) && (
+          <div className="home-country-row">
+            {screen === "home" && (
+              <CountryPicker country="KR" onChange={changeCountry} />
+            )}
+            <button className="text-button" onClick={() => openRepair()}>
+              {t("수선 요청·퇴실 기록장")}
+            </button>
+          </div>
         )}
         {repairOpened && (
           <div hidden={screen !== "repair"}>

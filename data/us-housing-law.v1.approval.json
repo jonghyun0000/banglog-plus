@@ -1,0 +1,35 @@
+{
+  "datasetVersion": "us-housing-law-2026-12-02.v1",
+  "approvalType": "administrator_single",
+  "administrator": "프로젝트 관리자 이종현",
+  "approvedAt": "2026-12-02",
+  "approvedUse": "public_display_and_opt_in_external_ai",
+  "humanLegalReview": "pending",
+  "versions": [
+    {
+      "sourceId": "us-ca-civ-1941-1",
+      "version": "us-housing-law-2026-12-02.v1",
+      "sha256": "1a96a9589d61b52813b11098d16cacbe422a2d6bf236d519f5fdd9d9a39fb14f"
+    },
+    {
+      "sourceId": "us-ca-civ-1942",
+      "version": "us-housing-law-2026-12-02.v1",
+      "sha256": "20361a7f6a0b55b0675c283cf8b256f77f888871724c63a695cff3cfd9e3d4f8"
+    },
+    {
+      "sourceId": "us-ca-civ-1950-5",
+      "version": "us-housing-law-2026-12-02.v1",
+      "sha256": "a9928fb41ec07a6e395a97cd24101b29806c4b49be6c20cf5e71634304f6c1ec"
+    },
+    {
+      "sourceId": "us-ny-rpp-235b",
+      "version": "us-housing-law-2026-12-02.v1",
+      "sha256": "79dcdcba28b4e283b77dfd1ce87b853044885f53f801c2f32d51a3dbefc31e7e"
+    },
+    {
+      "sourceId": "us-fed-24cfr-966-4",
+      "version": "us-housing-law-2026-12-02.v1",
+      "sha256": "cc743113c6e1ee1bbdb816d2d59981bbfa4a3f4f69d4e8eec00747263dd959c5"
+    }
+  ]
+}
