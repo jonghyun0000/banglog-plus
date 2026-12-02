@@ -15,6 +15,16 @@ export function EnglishPrivacy() {
         Public pilot counts contain no identifiers or free text and remain after
         individual records are deleted.
       </p>
+      <h2>Continuing in this tab</h2>
+      <p>
+        For up to 24 hours, this tab keeps choices, selected building details,
+        repair history and manager selections, and descriptions and custom
+        answers with common personal information patterns masked. Leave names
+        and addresses out of free text. After a reload, reattach photos or enter
+        lease excerpts, technician notes and replies again if you wish to
+        include them. Lookup addresses, AI consent, access tokens and generated
+        results are excluded from drafts.
+      </p>
       <h2>Photos and building information</h2>
       <p>
         Optional photos require separate consent. Banglog does not store

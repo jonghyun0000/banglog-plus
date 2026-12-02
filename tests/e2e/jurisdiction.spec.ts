@@ -239,7 +239,7 @@ test("wrong-state responses and unreachable API fall back to selected state with
   await page.route("**/api/us/repair-guide", (route) => route.abort("failed"));
   await page.getByRole("button", { name: "Get my guide" }).click();
   await expect(
-    page.getByText("No source-backed guidance", { exact: false }),
+    page.getByText("We couldn’t fetch the sources", { exact: false }),
   ).toBeVisible();
   await expect(
     page.getByText("Record which rooms", { exact: false }),

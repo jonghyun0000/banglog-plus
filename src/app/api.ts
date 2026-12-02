@@ -13,6 +13,15 @@ const browserOnly =
   import.meta.env.VITE_CONNECTED_MODE !== "true";
 let token: string | null = null;
 const base = import.meta.env.VITE_API_BASE_URL ?? "";
+export class ApiResponseError extends Error {
+  constructor(
+    message: string,
+    readonly code: string | undefined,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${base}/api${path}`, {
     ...options,
@@ -27,7 +36,11 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     const error = await response
       .json()
       .catch(() => ({ message: "서버에 연결하지 못했어요." }));
-    throw new Error(error.message ?? "요청을 처리하지 못했어요.");
+    throw new ApiResponseError(
+      error?.message ?? "요청을 처리하지 못했어요.",
+      error?.code,
+      response.status,
+    );
   }
   return response.status === 204 ? (undefined as T) : response.json();
 }

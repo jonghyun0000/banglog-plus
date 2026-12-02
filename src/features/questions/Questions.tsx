@@ -217,7 +217,7 @@ export function Questions({
       </div>
       {step === path[0] && (
         <p className="small question-review-hint">
-          {t("마지막에 답변을 확인하고 수정할 수 있어요.")}
+          {t("마지막에 수정 · 이 탭에 최대 24시간 임시 저장")}
         </p>
       )}
       {drainQuestion && (
@@ -378,6 +378,7 @@ export function Questions({
             <label className="field-label">
               {t("기사에게 들은 소견 (선택)")}
               <textarea
+                id="resume-technician"
                 value={details.technicianNote}
                 maxLength={320}
                 onChange={(e) =>
@@ -397,6 +398,7 @@ export function Questions({
               <label className="field-label">
                 {t("상대방 답변 (선택)")}
                 <textarea
+                  id="resume-reply"
                   value={details.reply}
                   maxLength={320}
                   onChange={(e) => updateDetails({ reply: e.target.value })}
@@ -601,6 +603,7 @@ export function Questions({
               {t("관련 계약 특약 (선택)")}
               <textarea
                 maxLength={300}
+                id="resume-contract"
                 value={input.contract}
                 onChange={(e) => onChange({ contract: e.target.value })}
               />

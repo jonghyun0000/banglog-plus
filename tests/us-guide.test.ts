@@ -191,7 +191,10 @@ describe("U.S. public repair guide", () => {
     d.plan.mockRejectedValueOnce(new Error("TIMEOUT"));
     expect((await makeUsGuide(input, d, signal)).mode).toBe("sources");
     d.read.mockRejectedValueOnce(new Error("DB_UNAVAILABLE"));
-    expect(await makeUsGuide(input, d, signal)).toEqual(basicUsGuide(input));
+    expect(await makeUsGuide(input, d, signal)).toEqual({
+      ...basicUsGuide(input),
+      sourceLookup: "unavailable",
+    });
   });
   it("serves the normal route without requiring member or guest accounts", async () => {
     const { app } = createApp({

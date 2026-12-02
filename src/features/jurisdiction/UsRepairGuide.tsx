@@ -1,3 +1,5 @@
+import { clearCase, readUsCase, storeCase } from "../../app/case-draft";
+import { RestoredCase } from "../../components/ui/RestoredCase";
 import { useEffect, useRef, useState } from "react";
 import {
   basicUsGuide,
@@ -30,22 +32,57 @@ export function UsRepairGuide({
   state,
   onState,
   onCountry,
+  onOpenAccount,
 }: {
   state: UsState | "";
   onState: (state: UsState | "") => void;
   onCountry: (country: Residence["country"]) => void;
+  onOpenAccount: () => void;
 }) {
   const { language, setLanguage } = useLanguage();
   const en = language === "en";
   const text = (ko: string, english: string) => (en ? english : ko);
-  const [page, setPage] = useState<Step>("home");
-  const [issue, setIssue] = useState<UsGuideInput["issue"] | "">("");
-  const [contact, setContact] = useState<UsGuideInput["contact"] | "">("");
-  const [danger, setDanger] = useState(false);
-  const [hudHousing, setHudHousing] = useState(false);
+  const [resume] = useState(() => {
+    const entry = window.history.state;
+    const draft = readUsCase(entry?.usFlow, state);
+    const saved = entry?.usStep;
+    const page: Step = !draft
+      ? "home"
+      : ["home", "issue", "contact", "review"].includes(saved)
+        ? saved
+        : "review";
+    return {
+      draft,
+      page,
+      id: draft ? String(entry.usFlow) : crypto.randomUUID(),
+    };
+  });
+  const [page, setPage] = useState<Step>(resume.page);
+  const [restored, setRestored] = useState(Boolean(resume.draft));
+  const [issue, setIssue] = useState<UsGuideInput["issue"] | "">(
+    resume.draft?.issue ?? "",
+  );
+  const [contact, setContact] = useState<UsGuideInput["contact"] | "">(
+    resume.draft?.contact ?? "",
+  );
+  const [danger, setDanger] = useState(resume.draft?.danger ?? false);
+  const [hudHousing, setHudHousing] = useState(
+    resume.draft?.hudHousing ?? false,
+  );
   const [aiConsent, setAiConsent] = useState(false);
   const [result, setResult] = useState<UsGuideResult | null>(null);
-  const [flowId] = useState(() => crypto.randomUUID());
+  const flowId = useRef(resume.id);
+  useEffect(() => {
+    if (state && window.history.state?.usFlow === flowId.current) {
+      storeCase("us", flowId.current, {
+        state,
+        issue,
+        contact,
+        hudHousing,
+        danger,
+      });
+    }
+  }, [state, page, issue, contact, hudHousing, danger]);
   const request = useRef<AbortController | null>(null);
   const main = useRef<HTMLElement>(null);
   const statePicker = useRef<HTMLSelectElement>(null);
@@ -59,7 +96,7 @@ export function UsRepairGuide({
       ? text("미국령·기타", "Territory or other location")
       : text("주 미확인", "State unknown");
 
-  // Browser history holds the screen only. Answers and consent stay in memory.
+  // History contains a screen and random case ID. Consent and results stay in memory.
   // Forward navigation after an edit must never resurrect a stale set of citations.
   let step = page;
   if (!state) step = "home";
@@ -86,7 +123,7 @@ export function UsRepairGuide({
     const location = {
       screen: "home",
       step: 0,
-      usFlow: flowId,
+      usFlow: flowId.current,
       usStep: next,
       homeAction,
     };
@@ -103,7 +140,7 @@ export function UsRepairGuide({
     function restore(event: PopStateEvent) {
       cancelRequest();
       const target =
-        event.state?.usFlow === flowId ? event.state.usStep : "home";
+        event.state?.usFlow === flowId.current ? event.state.usStep : "home";
       switch (target) {
         case "issue":
         case "contact":
@@ -123,7 +160,7 @@ export function UsRepairGuide({
       cancelRequest();
       window.removeEventListener("popstate", restore);
     };
-  }, [flowId]);
+  }, []);
 
   function home() {
     cancelRequest();
@@ -156,11 +193,13 @@ export function UsRepairGuide({
       return;
     }
     const entry = window.history.state;
-    if (entry?.usFlow === flowId && entry.homeAction === "edit-state") {
+    if (entry?.usFlow === flowId.current && entry.homeAction === "edit-state") {
       if (light) chooseIssue("electrical");
       else navigate("issue");
       return;
     }
+    flowId.current = crypto.randomUUID();
+    setRestored(false);
     changeDetails();
     setHudHousing(false);
     setContact("");
@@ -176,15 +215,11 @@ export function UsRepairGuide({
     navigate("review");
   }
 
-  async function submit() {
-    if (
-      step !== "review" ||
-      !state ||
-      !issue ||
-      !contact ||
-      danger ||
-      request.current
-    )
+  async function submit(retrySourcesOnly = false) {
+    const allowed = retrySourcesOnly
+      ? step === "result" && result?.sourceLookup === "unavailable"
+      : step === "review";
+    if (!allowed || !state || !issue || !contact || danger || request.current)
       return;
     const input: UsGuideInput = {
       country: "US",
@@ -194,11 +229,12 @@ export function UsRepairGuide({
       contact,
       danger,
       hudHousing,
-      aiConsent,
+      // A response may have been lost after the first model call reached the server.
+      aiConsent: retrySourcesOnly ? false : aiConsent,
     };
     const controller = new AbortController();
     request.current = controller;
-    navigate("loading");
+    navigate("loading", retrySourcesOnly);
     let guide = basicUsGuide(input);
     const timeout = window.setTimeout(() => controller.abort(), 40_000);
     try {
@@ -217,18 +253,20 @@ export function UsRepairGuide({
             signal: controller.signal,
           },
         );
-        if (response.ok) {
-          const candidate = usGuideResultSchema.parse(await response.json());
-          if (
-            candidate.country === input.country &&
-            candidate.state === input.state &&
-            candidate.language === input.language
-          )
-            guide = candidate;
+        if (!response.ok) throw new Error("US_GUIDE_UNAVAILABLE");
+        const candidate = usGuideResultSchema.parse(await response.json());
+        if (
+          candidate.country === input.country &&
+          candidate.state === input.state &&
+          candidate.language === input.language
+        ) {
+          guide = candidate;
+        } else {
+          guide = { ...guide, sourceLookup: "unavailable" };
         }
       }
     } catch {
-      // When the network or response is unavailable, keep the same U.S. practical steps.
+      guide = { ...guide, sourceLookup: "unavailable" };
     } finally {
       window.clearTimeout(timeout);
       if (request.current === controller) {
@@ -245,6 +283,7 @@ export function UsRepairGuide({
       onChange={(next) => {
         changeDetails();
         setDanger(next);
+        if (step === "home" && state) navigate("home", true);
         if (step === "loading" || step === "result") navigate("review", true);
       }}
     />
@@ -282,7 +321,9 @@ export function UsRepairGuide({
           {en ? "한국어" : "English"}
         </button>
         <ServiceMenu
+          region={{ country: "US", state }}
           key={step}
+          onAccount={onOpenAccount}
           accountHref="/?account=1"
           accountLabel={text(
             "로그인해서 한국 서비스 기록 보기",
@@ -369,6 +410,23 @@ export function UsRepairGuide({
             </p>
           </div>
         )}
+        {restored &&
+          !danger &&
+          ["issue", "contact", "review"].includes(step) && (
+            <RestoredCase
+              discard={() => {
+                clearCase("us");
+                flowId.current = crypto.randomUUID();
+                changeDetails();
+                setIssue("");
+                setContact("");
+                setHudHousing(false);
+                setRestored(false);
+                window.history.replaceState({ screen: "home", step: 0 }, "");
+                setPage("home");
+              }}
+            />
+          )}
         {danger && (
           <h1 tabIndex={-1} className="sr-only">
             {text("긴급 상황 안전 안내", "Emergency safety guidance")}
@@ -387,7 +445,17 @@ export function UsRepairGuide({
         )}
         {!danger && (
           <>
-            {step === "issue" && <UsIssuePicker onPick={chooseIssue} />}
+            {step === "issue" && (
+              <>
+                <UsIssuePicker onPick={chooseIssue} />
+                <p className="small">
+                  {text(
+                    "이 탭에서 선택한 답변을 최대 24시간 이어 쓸 수 있어요.",
+                    "This tab keeps your selections for up to 24 hours.",
+                  )}
+                </p>
+              </>
+            )}
             {step === "contact" && issue && (
               <UsContactQuestion
                 issue={issue}
@@ -449,6 +517,7 @@ export function UsRepairGuide({
                   issue={issue}
                   contact={contact}
                   hudHousing={hudHousing}
+                  onRetrySources={() => void submit(true)}
                   onEdit={() => navigate("review")}
                 />
                 <div className="us-safety-slot">{safety}</div>

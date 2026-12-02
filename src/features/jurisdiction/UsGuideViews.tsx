@@ -347,12 +347,14 @@ export function UsResult({
   contact,
   hudHousing,
   onEdit,
+  onRetrySources,
 }: {
   result: UsGuideResult;
   issue: Issue;
   contact: Contact;
   hudHousing: boolean;
   onEdit: () => void;
+  onRetrySources: () => void;
 }) {
   const { language } = result;
   const en = language === "en";
@@ -444,7 +446,20 @@ export function UsResult({
           </section>
         </div>
       </section>
-      <p className="notice us-mode-notice">{modes[result.mode][language]}</p>
+      {result.sourceLookup === "unavailable" ? (
+        <div className="notice us-mode-notice">
+          <p role="status">
+            {en
+              ? "We couldn’t fetch the sources. Your answers are still here. Check your connection and retry the lookup. This checks sources without another AI request."
+              : "근거를 불러오지 못했어요. 입력한 내용은 이 화면에 남아 있어요. 연결을 확인한 뒤 근거만 다시 조회할 수 있어요. AI를 다시 호출하지 않아요."}
+          </p>
+          <Button secondary onClick={onRetrySources}>
+            {en ? "Retry source lookup" : "근거 다시 조회"}
+          </Button>
+        </div>
+      ) : (
+        <p className="notice us-mode-notice">{modes[result.mode][language]}</p>
+      )}
       {result.steps.length > 1 && (
         <section className="result-card us-result-card">
           <h2>{en ? "What to do next" : "이어서 할 일"}</h2>

@@ -1,16 +1,22 @@
 import { useLanguage } from "../../app/language";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 async function resizePhoto(file: File): Promise<string> {
-  if (!/image\/(jpeg|png|webp)/.test(file.type) || file.size > 15 * 1024 * 1024)
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
     throw Error(
-      "JPG·PNG·WebP 사진을 15MB 이하로 선택해 주세요. HEIC 사진은 JPG로 변환해 주세요.",
+      "JPG·PNG·WebP 파일을 선택해 주세요. HEIC는 JPG로 변환해 주세요.",
     );
+  if (file.size > 15 * 1024 * 1024)
+    throw Error("사진 한 장의 용량은 15MB 이하여야 해요.");
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
     image.src = url;
-    await image.decode();
+    try {
+      await image.decode();
+    } catch {
+      throw Error("사진을 읽지 못했어요. 다른 사진을 선택해 주세요.");
+    }
     if (image.width * image.height > 60000000)
       throw Error("사진 크기가 너무 커요. 작은 사진으로 다시 선택해 주세요.");
     const scale = Math.min(1, 1024 / Math.max(image.width, image.height));
@@ -44,35 +50,61 @@ export function PhotoUpload({
   onChange: (images: string[]) => void;
   onBusy: (busy: boolean) => void;
 }) {
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState<{ name: string; reason: string }[]>([]);
+  const [overLimit, setOverLimit] = useState(0);
   const { t, language } = useLanguage();
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
-  async function select(files: FileList | null) {
-    if (!files?.length || inFlight.current) return;
-    if (images.length + files.length > 3) {
-      setError("사진은 최대 3장까지 첨부할 수 있어요.");
-      return;
-    }
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  async function select(files: File[]) {
+    if (!files.length || inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     onBusy(true);
-    setError("");
+    setErrors([]);
+    setOverLimit(0);
+    const accepted = [...images];
+    const rejected: typeof errors = [];
+    let skipped = 0;
     try {
-      onChange([
-        ...images,
-        ...(await Promise.all(Array.from(files).map(resizePhoto))),
-      ]);
-    } catch (e) {
-      setError(
-        e instanceof Error
-          ? e.message
-          : "사진을 읽지 못했어요. 사진 없이 계속할 수 있어요.",
-      );
+      // Decode one at a time to limit peak memory on phones. A failed file does
+      // not use a slot or discard a previously prepared photo.
+      for (const [index, file] of files.entries()) {
+        if (!mounted.current) return;
+        if (accepted.length === 3) {
+          skipped = files.length - index;
+          break;
+        }
+        try {
+          accepted.push(await resizePhoto(file));
+        } catch (error) {
+          rejected.push({
+            name: file.name,
+            reason:
+              error instanceof Error
+                ? error.message
+                : "사진을 읽지 못했어요. 다른 사진을 선택해 주세요.",
+          });
+        }
+      }
+      if (mounted.current) {
+        if (accepted.length !== images.length) onChange(accepted);
+        setErrors(rejected);
+        setOverLimit(skipped);
+      }
     } finally {
       inFlight.current = false;
-      setBusy(false);
-      onBusy(false);
+      if (mounted.current) {
+        setBusy(false);
+        onBusy(false);
+      }
     }
   }
   return (
@@ -86,16 +118,20 @@ export function PhotoUpload({
           "전체 모습과 가까이 찍은 사진을 넣어 주세요. 위험한 곳에 접근하거나 기기를 분해해 촬영하지 마세요.",
         )}
       </p>
+      <p id="photo-limits" className="small">
+        {t("JPG·PNG·WebP, 한 장당 15MB 이하")}
+      </p>
       <label className="photo-file-label">
         {t("앨범에서 선택")}
         <input
           aria-label={t("문제 사진 선택")}
+          aria-describedby="photo-limits"
           type="file"
           accept="image/jpeg,image/png,image/webp"
           multiple
           disabled={busy || images.length >= 3}
           onChange={(e) => {
-            void select(e.target.files);
+            void select(Array.from(e.target.files ?? []));
             e.target.value = "";
           }}
         />
@@ -104,21 +140,33 @@ export function PhotoUpload({
         {t("카메라로 촬영")}
         <input
           aria-label={t("문제 사진 촬영")}
+          aria-describedby="photo-limits"
           type="file"
           accept="image/*"
           capture="environment"
           disabled={busy || images.length >= 3}
           onChange={(e) => {
-            void select(e.target.files);
+            void select(Array.from(e.target.files ?? []));
             e.target.value = "";
           }}
         />
       </label>
       {busy && <p role="status">{t("사진 크기를 줄이고 있어요…")}</p>}
-      {error && (
-        <p role="alert" className="error">
-          {t(error)}
-        </p>
+      {(errors.length > 0 || overLimit > 0) && (
+        <div role="alert" className="error">
+          {errors.map(({ name, reason }, index) => (
+            <p key={index}>
+              <strong>{name}</strong> · {t(reason)}
+            </p>
+          ))}
+          {overLimit > 0 && (
+            <p>
+              {language === "en"
+                ? `Limit of 3 photos reached. Skipped ${overLimit} more.`
+                : `최대 3장이 첨부되어 나머지 ${overLimit}장은 건너뛰었어요.`}
+            </p>
+          )}
+        </div>
       )}
       {images.length > 0 && !busy && (
         <p role="status">

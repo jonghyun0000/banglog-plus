@@ -1,9 +1,18 @@
+import {
+  clearCase,
+  koreanSnapshot,
+  readKoreanCase,
+  storeCase,
+  type OmittedField,
+} from "./case-draft";
+import { RestoredCase } from "../components/ui/RestoredCase";
 import { GuideFooter } from "../components/ui/GuideFooter";
 import { ServiceMenu } from "../components/ui/ServiceMenu";
 import { CountryPicker } from "../features/jurisdiction/CountryPicker";
 import {
   readResidence,
   saveResidence,
+  syncGuideAddress,
   type Residence,
 } from "../features/jurisdiction/residence";
 import { AnalysisProgress } from "../components/ui/AnalysisProgress";
@@ -35,7 +44,7 @@ import {
 import type { Analysis, AppConfig, Intake, Issue } from "../../shared/schema";
 import { defaultIntake } from "../../shared/schema";
 import { hasDanger, sanitizeIntake } from "../../shared/safety";
-import { api } from "./api";
+import { api, ApiResponseError } from "./api";
 import { References } from "../features/references/References";
 import { Home, IssuePicker } from "../features/intake/Start";
 import { Questions } from "../features/questions/Questions";
@@ -72,32 +81,100 @@ type Screen =
   | "feedback"
   | "privacy"
   | "references";
-type Location = { screen: Screen; step: number; fromMenu?: boolean };
+const analysisConnectionError =
+  "입력한 내용은 이 화면에 남아 있어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
+type Location = {
+  screen: Screen;
+  step: number;
+  fromMenu?: boolean;
+  editing?: boolean;
+  krFlow?: string;
+};
+const protectedScreens: Screen[] = [
+  "questions",
+  "review",
+  "loading",
+  "result",
+  "message",
+  "feedback",
+];
+function recoverLocation(
+  raw: Location | null,
+  caseId: string | undefined,
+  hasResult = false,
+): Location {
+  if (new URLSearchParams(window.location.search).has("account"))
+    return {
+      screen: "account",
+      step: 0,
+      fromMenu: raw?.screen === "account" && raw.fromMenu === true,
+      krFlow: caseId,
+    };
+  if (
+    !raw ||
+    ![
+      "repair",
+      "account",
+      "home",
+      "issue",
+      "privacy",
+      "references",
+      ...protectedScreens,
+    ].includes(raw.screen)
+  )
+    return { screen: "home", step: 0 };
+  if (protectedScreens.includes(raw.screen)) {
+    if (!caseId || raw.krFlow !== caseId) return { screen: "issue", step: 0 };
+    if (
+      raw.screen === "loading" ||
+      (!hasResult && ["result", "message", "feedback"].includes(raw.screen))
+    )
+      return { ...raw, screen: "review", step: 0 };
+  }
+  return Number.isSafeInteger(raw.step) && raw.step >= 0 && raw.step <= 12
+    ? raw
+    : { ...raw, step: 0 };
+}
 export default function App() {
   const { language, setLanguage, t } = useLanguage();
   const [residence, setResidence] = useState(() => readResidence(language));
-  const [accountEntry] = useState(() =>
-    new URLSearchParams(window.location.search).has("account"),
-  );
-  const [location, setLocation] = useState<Location>({
-    screen: new URLSearchParams(window.location.search).has("account")
-      ? "account"
-      : "home",
-    step: 0,
+  const [initialCase] = useState(() => {
+    const entry = window.history.state as Location | null;
+    const draft =
+      residence.country === "KR" ? readKoreanCase(entry?.krFlow) : null;
+    const id = draft ? entry?.krFlow : undefined;
+    return { draft, id, location: recoverLocation(entry, id) };
   });
+  const krFlow = useRef(initialCase.id);
+  const [location, setLocation] = useState<Location>(initialCase.location);
+  const [restored, setRestored] = useState(Boolean(initialCase.draft));
+  const [omitted, setOmitted] = useState<OmittedField[]>(
+    initialCase.draft?.omitted ?? [],
+  );
+  const [confirmSafety, setConfirmSafety] = useState(
+    initialCase.draft?.confirmSafety ?? false,
+  );
   const { screen } = location;
-  const showingUS =
-    residence.country === "US" && !(accountEntry && screen === "account");
+  const showingUS = residence.country === "US" && screen !== "account";
   function selectResidence(next: Residence) {
-    saveResidence(next);
     setResidence(next);
   }
   useEffect(() => {
-    if (!residence.chosen && residence.country === "US")
+    if (residence.chosen || residence.country === "US")
       saveResidence(residence);
-  }, [residence]);
-  const [repairOpened, setRepairOpened] = useState(false);
-  const [input, setInput] = useState<Intake>({ ...defaultIntake });
+    // In-app history restores a screen, while the user’s active region and
+    // language continue to determine the guide and the address they can share.
+    const sync = () => syncGuideAddress(language, residence);
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, [language, residence]);
+  const [repairOpened, setRepairOpened] = useState(
+    initialCase.location.screen === "repair",
+  );
+  const [input, setInput] = useState<Intake>(
+    initialCase.draft?.input ?? { ...defaultIntake },
+  );
   const step =
     screen === "questions" && !questionSteps(input).includes(location.step)
       ? 4
@@ -126,21 +203,59 @@ export default function App() {
   } | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState("");
+  const lastAnalysis = useRef<{
+    key: string;
+    version: number;
+    language: string;
+  } | null>(null);
   const [notice, setNotice] = useState("");
   const [preparing, setPreparing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [configAttempt, setConfigAttempt] = useState(0);
+  const [configUnavailable, setConfigUnavailable] = useState(false);
   const pending = useRef<{ key: string; controller: AbortController } | null>(
     null,
   );
   const busy = useRef(false);
-  const version = useRef(1);
-  const [editingQuestion, setEditingQuestion] = useState(false);
+  const version = useRef(input.inputVersion);
+  const resultAvailable = useRef(false);
+  useEffect(() => {
+    resultAvailable.current = result?.inputVersion === input.inputVersion;
+  }, [input.inputVersion, result]);
+  useEffect(() => {
+    if (krFlow.current && !showingUS) {
+      storeCase(
+        "kr",
+        krFlow.current,
+        koreanSnapshot(input, photos.length > 0, omitted, confirmSafety),
+      );
+    }
+  }, [input, photos, omitted, confirmSafety, showingUS]);
+  function beginCase() {
+    krFlow.current = crypto.randomUUID();
+    setRestored(false);
+    setOmitted([]);
+    setConfirmSafety(false);
+  }
+  const editingQuestion = screen === "questions" && location.editing === true;
   const go = useCallback(
-    (next: Screen, nextStep = 0, replace = false, fromMenu = false) => {
-      const value = { screen: next, step: nextStep, fromMenu };
+    (
+      next: Screen,
+      nextStep = 0,
+      replace = false,
+      fromMenu = false,
+      editing = false,
+    ) => {
+      const value = {
+        screen: next,
+        step: nextStep,
+        fromMenu,
+        ...(editing ? { editing: true } : {}),
+        krFlow: krFlow.current,
+      };
       const url = new URL(window.location.href);
+      if (next === "account" && fromMenu) url.searchParams.set("account", "1");
       if (next !== "account" && url.searchParams.has("account")) {
         url.searchParams.delete("account");
         url.searchParams.delete("code");
@@ -172,28 +287,21 @@ export default function App() {
     api
       .config()
       .then((c) => {
-        if (alive) setConfig(c);
+        if (alive) {
+          setConfig(c);
+          setConfigUnavailable(false);
+        }
       })
       .catch(() => {
-        if (alive)
-          setError(
-            "서버에 연결하지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
-          );
+        if (alive) setConfigUnavailable(true);
       });
     return () => {
       alive = false;
     };
   }, [configAttempt, showingUS]);
   useEffect(() => {
-    window.history.replaceState(
-      {
-        screen: new URLSearchParams(window.location.search).has("account")
-          ? "account"
-          : "home",
-        step: 0,
-      },
-      "",
-    );
+    if (!window.history.state?.usFlow)
+      window.history.replaceState(initialCase.location, "");
     const onPop = (event: PopStateEvent) => {
       const p = pending.current;
       if (p) {
@@ -205,21 +313,20 @@ export default function App() {
         setPhotoBusy(false);
       }
       const target = event.state as Location | null;
-      setLocation(
-        target?.screen === "loading"
-          ? { screen: "review", step: 0 }
-          : (target ?? {
-              screen: new URLSearchParams(window.location.search).has("account")
-                ? "account"
-                : "home",
-              step: 0,
-            }),
+      const next = recoverLocation(
+        target,
+        krFlow.current,
+        resultAvailable.current,
       );
+      setLocation(next);
+      if (!event.state?.usFlow && next !== target)
+        window.history.replaceState(next, "");
+
       setError("");
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, []);
+  }, [initialCase.location]);
   useEffect(() => {
     window.scrollTo(0, 0);
     document.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
@@ -234,6 +341,7 @@ export default function App() {
     setResult(null);
   }
   function pick(issue: Issue, observation = defaultIntake.observation) {
+    beginCase();
     setFollowupId(undefined);
     setRepairImport(null);
     setInspectionQuestions([]);
@@ -243,7 +351,7 @@ export default function App() {
     setPhotoConsent(false);
     setCoveredPhotos([]);
     photoRequest.current = null;
-    setEditingQuestion(false);
+
     version.current++;
     setInput({
       ...defaultIntake,
@@ -266,6 +374,7 @@ export default function App() {
       : undefined;
   }
   async function analyze() {
+    if (confirmSafety) return;
     if (hasDanger(input)) {
       go(
         "questions",
@@ -281,11 +390,26 @@ export default function App() {
       );
       return;
     }
-    if (busy.current || !accepted) return;
+    if (busy.current || !accepted || (photos.length > 0 && !photoConsent))
+      return;
     busy.current = true;
     setPreparing(true);
     setError("");
-    const key = crypto.randomUUID();
+    const previous = lastAnalysis.current;
+    let nextInput = input;
+    if (
+      previous?.version === input.inputVersion &&
+      previous.language !== language
+    ) {
+      nextInput = { ...input, inputVersion: ++version.current };
+      setInput(nextInput);
+    }
+    // Replaying an unanswered POST must address the same server record.
+    const key =
+      previous?.version === nextInput.inputVersion
+        ? previous.key
+        : crypto.randomUUID();
+    lastAnalysis.current = { key, version: nextInput.inputVersion, language };
     const controller = new AbortController();
     const request = { key, controller };
     pending.current = request;
@@ -294,7 +418,7 @@ export default function App() {
       await api.session();
       if (pending.current !== request) return;
       const response = await api.analyze(
-        sanitizeIntake(input),
+        sanitizeIntake(nextInput),
         key,
         controller.signal,
         photoPayload(),
@@ -310,9 +434,23 @@ export default function App() {
       if (pending.current !== request || controller.signal.aborted) return;
       if (e instanceof DOMException && e.name === "AbortError") return;
       go("review", 0, true);
-      setError(e instanceof Error ? e.message : "분석 중 문제가 생겼어요.");
-      version.current++;
-      setInput((p) => ({ ...p, inputVersion: version.current }));
+      const indeterminate =
+        e instanceof TypeError ||
+        e instanceof SyntaxError ||
+        (e instanceof ApiResponseError &&
+          e.status >= 500 &&
+          (!e.code ||
+            e.code === "STORAGE_FAILURE" ||
+            e.code === "INTERNAL_ERROR"));
+      if (indeterminate) {
+        setError(analysisConnectionError);
+      } else {
+        setError(e instanceof Error ? e.message : "분석 중 문제가 생겼어요.");
+        if (!(e instanceof ApiResponseError && e.code === "IN_PROGRESS")) {
+          version.current++;
+          setInput((p) => ({ ...p, inputVersion: version.current }));
+        }
+      }
     } finally {
       if (pending.current === request) {
         busy.current = false;
@@ -426,6 +564,26 @@ export default function App() {
     busy.current = false;
     setPreparing(false);
   }
+  function clearClientDraft() {
+    clearCase("kr");
+    krFlow.current = undefined;
+    setRestored(false);
+    setOmitted([]);
+    setConfirmSafety(false);
+    setResult(null);
+    setRepairImport(null);
+    setFollowupId(undefined);
+    setDraft(null);
+    setInspectionQuestions([]);
+    setInput({ ...defaultIntake });
+    setPhotos([]);
+    setPhotoConsent(false);
+    setCoveredPhotos([]);
+    photoRequest.current = null;
+    lastAnalysis.current = null;
+    version.current = 1;
+    setAccepted(false);
+  }
   async function remove() {
     setDeleting(true);
     setError("");
@@ -433,18 +591,7 @@ export default function App() {
       await api.remove();
       pending.current?.controller.abort();
       pending.current = null;
-      setResult(null);
-      setRepairImport(null);
-      setFollowupId(undefined);
-      setDraft(null);
-      setInspectionQuestions([]);
-      setInput({ ...defaultIntake });
-      setPhotos([]);
-      setPhotoConsent(false);
-      setCoveredPhotos([]);
-      photoRequest.current = null;
-      version.current = 1;
-      setAccepted(false);
+      clearClientDraft();
       setDeleteConfirm(false);
       go("home", 0, true);
       setNotice(
@@ -486,6 +633,7 @@ export default function App() {
     });
   }
   function followup(next: Intake, recordId: string) {
+    beginCase();
     setFollowupId(recordId);
     setRepairImport(null);
     setPhotos([]);
@@ -495,7 +643,7 @@ export default function App() {
     setAccepted(false);
     setResult(null);
     setDraft(null);
-    setEditingQuestion(false);
+
     version.current++;
     setInput({ ...next, inputVersion: version.current });
     go("review");
@@ -541,7 +689,12 @@ export default function App() {
         ? "CA"
         : residence.state;
     selectResidence({ country, state, chosen: true });
-    if (country !== residence.country) go("home", 0, true);
+    if (country !== residence.country) {
+      clearCase(residence.country === "US" ? "us" : "kr");
+      krFlow.current = undefined;
+      setRestored(false);
+      go("home", 0, true);
+    }
   }
 
   if (showingUS)
@@ -561,6 +714,7 @@ export default function App() {
             selectResidence({ country: "US", state, chosen: true })
           }
           onCountry={changeCountry}
+          onOpenAccount={() => go("account", 0, false, true)}
         />
       </Suspense>
     );
@@ -604,6 +758,7 @@ export default function App() {
           {language === "en" ? "한국어" : "English"}
         </button>
         <ServiceMenu
+          region={residence}
           key={screen}
           onAccount={
             screen !== "loading" && screen !== "account"
@@ -639,7 +794,6 @@ export default function App() {
                 if (location.fromMenu) {
                   window.history.back();
                 } else if (screen === "questions" && editingQuestion) {
-                  setEditingQuestion(false);
                   go("review");
                 } else if (screen === "questions" && step > 0)
                   go("questions", adjacentQuestion(input, step, -1));
@@ -737,22 +891,92 @@ export default function App() {
               English guide.
             </p>
           )}
-        {error && (
+        {restored && ["questions", "review"].includes(screen) && (
+          <RestoredCase
+            discard={() => {
+              clearClientDraft();
+              go("home", 0, true);
+            }}
+            omitted={omitted.filter((field) =>
+              field === "photo"
+                ? !photos.length
+                : field === "contract"
+                  ? !input.contract
+                  : field === "technician"
+                    ? !input.details?.technicianNote
+                    : !input.details?.reply,
+            )}
+            edit={(field) => {
+              if (field === "photo") {
+                if (screen !== "review") go("review");
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLElement>(".photo-file-label input")
+                    ?.focus(),
+                );
+              } else {
+                go(
+                  "questions",
+                  field === "contract" ? 6 : 3,
+                  false,
+                  false,
+                  true,
+                );
+                requestAnimationFrame(() => {
+                  const input = document.getElementById("resume-" + field);
+                  input?.closest("details")?.setAttribute("open", "");
+                  input?.focus();
+                });
+              }
+            }}
+          />
+        )}
+        {confirmSafety && ["questions", "review"].includes(screen) && (
+          <aside className="safety-notice" role="alert">
+            <p>
+              {language === "en"
+                ? "A note left out of this draft mentioned danger. If danger continues, move to safety and contact 119."
+                : "복원에서 제외한 원문에 위험 신호가 있었어요. 위험이 계속되면 안전한 곳에서 119에 연락하세요."}
+            </p>
+            <a href="tel:119">{t("119에 전화하기")}</a>
+            <button
+              className="text-button"
+              onClick={() => {
+                setConfirmSafety(false);
+                go("questions", 5);
+              }}
+            >
+              {language === "en"
+                ? "I’m safe and ready to recheck the danger signs"
+                : "현재 안전하며 위험 신호를 다시 확인할게요"}
+            </button>
+          </aside>
+        )}
+        {configUnavailable && !config && (
           <div className="error" role="alert">
             {language === "en"
-              ? "Something went wrong. Check your connection or try again shortly."
-              : error}
-            {!config && (
-              <button
-                className="text-button"
-                onClick={() => {
-                  setError("");
-                  setConfigAttempt((c) => c + 1);
-                }}
-              >
-                {t("연결 다시 시도")}
-              </button>
-            )}
+              ? "Couldn’t connect to the guide. You can keep answering while you reconnect."
+              : "서버에 연결하지 못했어요. 질문에는 계속 답할 수 있어요."}
+            <button
+              className="text-button"
+              onClick={() => {
+                setConfigUnavailable(false);
+                setConfigAttempt((c) => c + 1);
+              }}
+            >
+              {t("연결 다시 시도")}
+            </button>
+          </div>
+        )}
+        {error && (
+          <div className="error" role="alert">
+            {error === analysisConnectionError
+              ? language === "en"
+                ? "Your answers are still here. Check your internet connection and try again."
+                : error
+              : language === "en"
+                ? "Something went wrong. Check your connection or try again shortly."
+                : error}
           </div>
         )}
         {notice && (
@@ -768,7 +992,7 @@ export default function App() {
         )}
         {screen === "references" && <References onStart={() => go("issue")} />}
         {screen === "issue" && <IssuePicker onPick={pick} />}
-        {screen === "questions" && (
+        {screen === "questions" && !confirmSafety && (
           <>
             <Questions
               input={input}
@@ -783,11 +1007,10 @@ export default function App() {
                   step === 4 &&
                   questionSteps(next).includes(3)
                 ) {
-                  go("questions", 3);
+                  go("questions", 3, false, false, true);
                   return;
                 }
                 if (step === 6 || editingQuestion) {
-                  setEditingQuestion(false);
                   setInput((previous) => sanitizeIntake(previous));
                   go("review");
                 } else go("questions", adjacentQuestion(next, step, 1));
@@ -795,7 +1018,7 @@ export default function App() {
             />
           </>
         )}
-        {screen === "review" && (
+        {screen === "review" && !confirmSafety && (
           <Review
             photos={photos}
             onPhotos={(images) => {
@@ -818,10 +1041,10 @@ export default function App() {
             accepted={accepted}
             onAccept={setAccepted}
             onEdit={(s) => {
-              setEditingQuestion(true);
               setResult(null);
-              go("questions", s);
+              go("questions", s, false, false, true);
             }}
+            retryConnection={error === analysisConnectionError}
             onAnalyze={() => void analyze()}
             busy={preparing}
             followup={Boolean(followupId)}
@@ -977,6 +1200,15 @@ export default function App() {
                 추가 답변은 분석에 활용하고 결과와 함께 보관해요. 실제 AI
                 모드에서는 이 건물 특성도 AI에 전달해요.
               </p>
+              <h2>이 탭에서 이어 쓰기</h2>
+              <p>
+                선택한 답변, 건물 특성, 수리 이력·담당자 선택과 개인정보 패턴을
+                가린 상황 설명·직접 입력은 이 탭에 최대 24시간 임시 보관해요.
+                검색 주소, 계약 원문, 기사 소견, 상대방 답변 원문, 사진, 동의와
+                분석 결과는 작성본에서 제외해요. 새로고침 후 필요한 항목을 다시
+                추가할 수 있어요. 직접 입력에는 이름이나 주소 같은 개인정보를
+                적지 마세요.
+              </p>
               <h2>회원가입 없이 이용해요</h2>
               <p>
                 질문 답변, 상황 설명, 선택 입력한 계약 문장, 결과, 피드백과 최소
@@ -987,7 +1219,7 @@ export default function App() {
                 <>
                   <h2>이 브라우저에서만 체험해요</h2>
                   <p>
-                    입력·결과·피드백은 현재 페이지의 메모리에만 있어요. 서버나
+                    분석 결과와 피드백은 현재 페이지의 메모리에만 있어요. 서버나
                     외부 AI로 전송하지 않아요. 새로고침하거나 페이지를 닫으면
                     사라지고, 기록 삭제 버튼으로 직접 지울 수 있어요.
                   </p>
@@ -1034,7 +1266,7 @@ export default function App() {
                 데모는 가상 결과예요. 실제 AI도 입력과 근거에 따른 조건부
                 안내이며 전문가 법률 검토는 아직 완료되지 않았어요.
               </p>
-              <p className="small">안내 버전 2026-11-11 · v1.5</p>
+              <p className="small">안내 버전 2026-12-02 · v1.5</p>
             </div>
             <Button secondary onClick={() => go("home")}>
               {t("홈으로 돌아가기")}
@@ -1075,7 +1307,7 @@ export default function App() {
           )}
           <p className="small">
             {config?.storage === "browser"
-              ? t("브라우저 임시 보관 · 새로고침하면 삭제")
+              ? t("분석 결과 · 새로고침하면 삭제")
               : language === "en"
                 ? "Temporary server storage · up to 24 hours"
                 : `${config?.storage === "database" ? "서버 DB" : "서버 메모리"} 임시 보관 · 최대 24시간`}

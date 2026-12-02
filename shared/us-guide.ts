@@ -47,6 +47,7 @@ export const usGuideResultSchema = z
     state: stateCode,
     language: z.enum(["en", "ko"]),
     mode: z.enum(["safety", "general", "sources", "live"]),
+    sourceLookup: z.literal("unavailable").optional(),
     steps: z.array(z.string().min(1)).min(1).max(8),
     stepSourceIds: z.array(z.string().nullable()).min(1).max(8),
     citations: z.array(usCitationSchema).max(6),
@@ -65,6 +66,7 @@ export const usGuideResultSchema = z
           c.jurisdiction !== "US-FED" && c.jurisdiction !== `US-${r.state}`,
       ) ||
       ["sources", "live"].includes(r.mode) !== hasSources ||
+      (r.sourceLookup === "unavailable" && r.mode !== "general") ||
       (r.mode === "live") !== Boolean(r.model)
     )
       ctx.addIssue({
