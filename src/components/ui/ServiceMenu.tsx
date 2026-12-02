@@ -1,8 +1,11 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useLanguage } from "../../app/language";
+import { ShareGuide } from "../../features/jurisdiction/ShareGuide";
+import type { GuideRegion } from "../../features/jurisdiction/residence";
 import "./ServiceMenu.css";
 
 type ServiceMenuProps = {
+  region: GuideRegion;
   onAccount?: () => void;
   accountHref?: string;
   accountLabel?: string;
@@ -16,6 +19,7 @@ type ServiceMenuProps = {
 };
 
 export function ServiceMenu({
+  region,
   onAccount,
   accountHref,
   accountLabel,
@@ -74,7 +78,20 @@ export function ServiceMenu({
         <a
           href={href}
           className="service-menu-item"
-          onClick={() => setOpen(false)}
+          onClick={(event) => {
+            setOpen(false);
+            if (
+              action &&
+              !event.metaKey &&
+              !event.ctrlKey &&
+              !event.shiftKey &&
+              !event.altKey &&
+              event.button === 0
+            ) {
+              event.preventDefault();
+              action();
+            }
+          }}
         >
           {label}
         </a>
@@ -171,6 +188,7 @@ export function ServiceMenu({
             onPrivacy,
             privacyHref,
           )}
+          <ShareGuide region={region} />
           {connection}
         </nav>
       )}

@@ -132,7 +132,8 @@ export async function makeUsGuide(
 ): Promise<UsGuideResult> {
   const basic = basicUsGuide(input);
   if (input.danger || signal.aborted) return basic;
-  const evidence = await deps.read(input).catch(() => []);
+  const evidence = await deps.read(input).catch(() => null);
+  if (!evidence) return { ...basic, sourceLookup: "unavailable" };
   if (!evidence.length) return basic;
   const neutral: Action[] = basic.steps.map((text, i) => ({
     id: i === 0 ? "record" : "contact",

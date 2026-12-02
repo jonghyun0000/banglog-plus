@@ -228,8 +228,8 @@ export const english: Readonly<Record<string, string>> = {
   "없으면 바로 넘어가도 괜찮아요.": "You can skip optional details.",
   "선택하면 다음으로 넘어가요.": "Select an answer to continue.",
   "선택 후 바로 이동": "Continue automatically after a selection",
-  "마지막에 답변을 확인하고 수정할 수 있어요.":
-    "You can review and edit your answers before submitting.",
+  "마지막에 수정 · 이 탭에 최대 24시간 임시 저장":
+    "Edit at review · Saved in this tab for up to 24h",
   "배수가 안 되는 곳": "Drain location",
   "예: 베란다 배수구, 세탁실 바닥": "Example: laundry room floor drain",
   "주소·동호수·연락처는 적지 마세요. 위치를 적고 다음을 눌러주세요.":
@@ -315,19 +315,21 @@ export const english: Readonly<Record<string, string>> = {
     "Your masked description, selected answers, lease excerpt, reported findings and replies are sent to OpenAI. Response storage is disabled (store:false). Abuse monitoring logs may be kept for up to 30 days by default. Training use is off by default.",
   "외부 AI를 호출하지 않고 규칙에 따른 가상 결과를 만들어요.":
     "The demo generates a sample result using rules, without contacting an AI provider.",
-  "입력·결과·피드백은 현재 페이지의 메모리에만 보관하며 서버로 전송하지 않아요.":
-    "Inputs, results and feedback stay in this page’s memory.",
+  "이 체험에서는 결과와 피드백을 페이지 메모리에 보관해요. 입력·결과·피드백을 서버로 전송하지 않아요.":
+    "Demo results and feedback stay in page memory. Your inputs, results and feedback are not sent to a server.",
   "입력·결과·피드백을 서버 DB에 최대 24시간 임시 보관해요.":
     "Inputs, results and feedback are stored in the server database for up to 24 hours.",
   "입력·결과·피드백은 서버 메모리에 최대 24시간, 또는 서버를 끌 때까지 임시 보관해요.":
     "Inputs, results and feedback stay in server memory for up to 24 hours or until the server stops.",
   "이용 중 직접 삭제할 수 있어요.": "You can delete this session during use.",
-  "새로고침하거나 페이지를 닫으면 기록이 사라져요. 피드백은 체험용이며 운영자에게 전달되지 않아요.":
-    "Reloading or closing this page clears the demo record. Demo feedback stays in the demo.",
-  "새로고침하면 기록에 다시 접근할 수 없어요. 새로고침 자체가 서버 기록을 삭제하지는 않아요. 원문을 연구·학습용으로 따로 저장하지 않아요.":
-    "Reloading removes your access to this session. The server record remains until deletion or expiry. Your original text is not separately collected for research or training.",
+  "새로고침하면 분석 결과와 피드백은 지워져요. 피드백은 운영자에게 전달되지 않아요.":
+    "Reloading clears the analysis result and feedback. Demo feedback is not sent to the operator.",
+  "새로고침하면 현재 비회원 분석 결과에 대한 접근이 종료돼요. 서버 기록은 삭제 또는 만료까지 남아요. 원문을 연구·학습용으로 따로 저장하지 않아요.":
+    "Reloading ends access to this guest analysis result. The server record remains until deletion or expiry. Your original text is not separately collected for research or training.",
   "문제 유형·선택 증상·결과 분류별 일일 완료 건수를 집계해요. 집계에는 식별자와 자유 입력 원문을 넣지 않으며 개별 기록 삭제 후에도 건수는 남아요. v1.5 팀 체험 기간에는 이 익명 집계를 공개 관리자 화면에서 누구나 볼 수 있어요.":
     "We count completed sessions by problem, symptom and result category. Public pilot counts contain no identifiers or free text and remain after individual records are deleted.",
+  "선택과 가린 설명은 이 탭에서 최대 24시간 이어 쓸 수 있어요. 사진·계약 및 답변 원문은 복원 시 다시 추가하고 분석 처리에 다시 동의해 주세요.":
+    "This tab keeps selections and masked descriptions for up to 24 hours. On return, reattach photos, re-enter any original quotations and give processing consent again.",
   "위 처리 안내를 확인했어요": "I’ve read this data processing notice",
   필수: "Required",
   "세션을 준비하고 있어요…": "Starting your session…",
@@ -410,8 +412,7 @@ export const english: Readonly<Record<string, string>> = {
   "하단 메뉴": "Footer menu",
   "공개 관리자 화면": "Public dashboard (Korean)",
   "개인정보 안내": "Privacy notice",
-  "브라우저 임시 보관 · 새로고침하면 삭제":
-    "Stored in this browser until refresh",
+  "분석 결과 · 새로고침하면 삭제": "Analysis result clears on refresh",
   "예: 창문 옆 벽에 곰팡이가 생겼고, 아침에 물방울이 맺혀요.":
     "Example: Mold appeared next to the window, and droplets form in the morning.",
   "예: 비가 오는 날 천장에서 물이 떨어져요.":
@@ -479,6 +480,13 @@ export const english: Readonly<Record<string, string>> = {
   "문제 사진 선택": "Choose issue photos",
   "카메라로 촬영": "Take a photo",
   "문제 사진 촬영": "Take an issue photo",
+  "JPG·PNG·WebP, 한 장당 15MB 이하": "JPG, PNG or WebP · up to 15 MB per photo",
+  "사진을 읽지 못했어요. 다른 사진을 선택해 주세요.":
+    "This photo could not be read. Choose another image.",
+  "JPG·PNG·WebP 파일을 선택해 주세요. HEIC는 JPG로 변환해 주세요.":
+    "Use a JPG, PNG or WebP image. Convert HEIC to JPG first.",
+  "사진 한 장의 용량은 15MB 이하여야 해요.":
+    "This photo exceeds the 15 MB limit.",
   "사진 크기를 줄이고 있어요…": "Preparing photos…",
   "사진을 선택하기 전에 얼굴·이름·주소·연락처·제품번호·QR을 가리거나 잘라내세요. 기기 라벨은 제조연월만 보이게 찍어 주세요.":
     "Cover or crop out faces, names, addresses, contact details, serial numbers and QR codes. If sharing a device label, show only the manufacturing date.",

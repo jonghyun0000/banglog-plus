@@ -1,5 +1,5 @@
 .result-shell .app-header {
-  height: 64px;
+  min-height: 64px;
 }
 
 .result-shell .top-nav {

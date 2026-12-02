@@ -103,13 +103,20 @@ strong {
   min-height: 100svh;
 }
 .app-header {
-  height: 88px;
+  min-height: 88px;
   padding-top: env(safe-area-inset-top);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  align-content: center;
+  justify-content: flex-end;
+  row-gap: 4px;
 }
 .brand {
+  margin-inline-end: auto;
+  flex: none;
+  max-width: 100%;
+  white-space: nowrap;
   min-height: 44px;
   padding: 0;
   background: transparent;
@@ -120,15 +127,11 @@ strong {
 }
 .language-switch {
   min-height: 44px;
-  margin-inline-start: auto;
   margin-inline-end: 10px;
   white-space: nowrap;
 }
 .english-shell .app-header {
   gap: 8px;
-}
-.english-shell .app-header .brand {
-  white-space: nowrap;
 }
 .english-shell .home h1,
 .english-shell .question-screen h1 {
@@ -687,7 +690,7 @@ details p {
 }
 @media (max-height: 700px) {
   .app-header {
-    height: 72px;
+    min-height: 72px;
   }
   .home-copy {
     padding-top: 24px;
@@ -707,7 +710,7 @@ details p {
     padding-top: 64px;
   }
   .app-header {
-    height: 80px;
+    min-height: 80px;
   }
   .home {
     min-height: 640px;
@@ -950,6 +953,7 @@ select,
 }
 .home-benefits strong {
   display: block;
+  overflow-wrap: anywhere;
   font-size: 0.8125rem;
   font-weight: 650;
   line-height: 1.6;
@@ -1370,7 +1374,7 @@ select,
 
 /* Compact question layout; one consistent primary action. */
 .question-shell .app-header {
-  height: 60px;
+  min-height: 60px;
 }
 .question-shell .back-button {
   min-height: 44px;

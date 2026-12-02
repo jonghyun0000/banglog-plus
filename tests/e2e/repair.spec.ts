@@ -137,7 +137,9 @@ for (const [width, height] of [
       page.getByRole("status").filter({ hasText: "이 기기에 저장했어요." }),
     ).toBeVisible();
     await page.reload();
-    await openRepairLog(page);
+    await expect(
+      page.getByRole("heading", { name: "수선 요청 기록장", exact: true }),
+    ).toBeVisible();
     await expect(
       page.getByLabel("저장된 수선 기록").locator("option"),
     ).toHaveCount(2);
@@ -304,7 +306,9 @@ test("same-location entry/exit photos and playable video survive reload", async 
     .click();
   await expect(page.getByRole("status")).toContainText("이 기기에 저장");
   await page.reload();
-  await openRepairLog(page);
+  await expect(
+    page.getByRole("heading", { name: "수선 요청 기록장", exact: true }),
+  ).toBeVisible();
   await page
     .getByLabel("저장된 수선 기록")
     .selectOption({ label: "세탁실 바닥 · 발견일 미입력" });

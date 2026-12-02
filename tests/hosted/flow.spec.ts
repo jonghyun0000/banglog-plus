@@ -53,7 +53,7 @@ for (const issue of [
     await additional(page);
     await page.getByRole("button", { name: "입력한 내용 확인하기" }).click();
     await expect(
-      page.getByText("입력·결과·피드백은 현재 페이지의 메모리에만", {
+      page.getByText("이 체험에서는 결과와 피드백을 페이지 메모리에", {
         exact: false,
       }),
     ).toBeVisible();
@@ -105,7 +105,10 @@ for (const issue of [
         sessionEntries: sessionStorage.length,
       })),
     ).toEqual({
-      preferences: { "banglog-plus-language": "ko" },
+      preferences: {
+        "banglog-plus-language": "ko",
+        "banglog-plus-residence": JSON.stringify({ country: "KR", state: "" }),
+      },
       sessionEntries: 0,
     });
     expect(dataRequests).toEqual([]);

@@ -29,6 +29,7 @@ export function Review({
   onAccept,
   onEdit,
   onAnalyze,
+  retryConnection,
   busy,
   followup,
   photos,
@@ -50,6 +51,7 @@ export function Review({
   onAccept: (v: boolean) => void;
   onEdit: (step: number) => void;
   onAnalyze: () => void;
+  retryConnection: boolean;
   busy: boolean;
   followup: boolean;
 }) {
@@ -246,7 +248,7 @@ export function Review({
         <p>
           {config?.storage === "browser"
             ? t(
-                "입력·결과·피드백은 현재 페이지의 메모리에만 보관하며 서버로 전송하지 않아요.",
+                "이 체험에서는 결과와 피드백을 페이지 메모리에 보관해요. 입력·결과·피드백을 서버로 전송하지 않아요.",
               )
             : config?.storage === "database"
               ? t("입력·결과·피드백을 서버 DB에 최대 24시간 임시 보관해요.")
@@ -258,11 +260,16 @@ export function Review({
         <p>
           {config?.storage === "browser"
             ? t(
-                "새로고침하거나 페이지를 닫으면 기록이 사라져요. 피드백은 체험용이며 운영자에게 전달되지 않아요.",
+                "새로고침하면 분석 결과와 피드백은 지워져요. 피드백은 운영자에게 전달되지 않아요.",
               )
             : t(
-                "새로고침하면 기록에 다시 접근할 수 없어요. 새로고침 자체가 서버 기록을 삭제하지는 않아요. 원문을 연구·학습용으로 따로 저장하지 않아요.",
+                "새로고침하면 현재 비회원 분석 결과에 대한 접근이 종료돼요. 서버 기록은 삭제 또는 만료까지 남아요. 원문을 연구·학습용으로 따로 저장하지 않아요.",
               )}
+        </p>
+        <p>
+          {t(
+            "선택과 가린 설명은 이 탭에서 최대 24시간 이어 쓸 수 있어요. 사진·계약 및 답변 원문은 복원 시 다시 추가하고 분석 처리에 다시 동의해 주세요.",
+          )}
         </p>
         {config?.storage === "database" && (
           <p>
@@ -302,7 +309,13 @@ export function Review({
           }
           onClick={onAnalyze}
         >
-          {busy ? t("세션을 준비하고 있어요…") : t("수리 가이드 확인하기")}
+          {busy
+            ? t("세션을 준비하고 있어요…")
+            : retryConnection
+              ? language === "en"
+                ? "Retry connection"
+                : "연결 후 다시 시도"
+              : t("수리 가이드 확인하기")}
         </Button>
       </div>
     </>
