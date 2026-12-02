@@ -22,7 +22,7 @@ export const referenceCases: {
     limit:
       "토지·시설물 사건으로, 주택 벽지·장판의 마모나 교체비를 직접 판단한 사건은 아니에요.",
     takeaway: "입주 당시 상태와 계약의 원상회복 문구를 함께 확인해요.",
-    issues: ["surface", "mold", "leak", "drain"],
+    issues: ["surface"],
   },
   {
     id: "2018da291347",
@@ -35,6 +35,6 @@ export const referenceCases: {
       "주택 옵션 가전 사건은 아니에요. 수선의무와 훼손에 대한 배상책임을 구분해야 하며, 고장 원인이 불명확하다는 이유만으로 임차인이 면책되는 것도 아니에요.",
     takeaway:
       "옵션 목록·제품 연식·점검 소견을 보관하고, 수리 요청과 최종 비용 판단을 구분해요.",
-    issues: ["fixture", "boiler", "drain", "leak"],
+    issues: ["fixture", "boiler"],
   },
 ];

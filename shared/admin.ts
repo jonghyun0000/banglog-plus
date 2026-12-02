@@ -95,5 +95,6 @@ export interface DataGovernance {
     versions: number;
     public_eligible: number;
     official_general?: number;
+    official_judgments?: number;
   };
 }

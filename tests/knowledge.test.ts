@@ -93,7 +93,7 @@ it("retrieves first and sends only the retrieved snapshot, then records its vers
   expect(response.result.retrieval?.chunks[0].sourceVersion).toBe(
     source.version,
   );
-  expect(response.result.promptVersion).toBe("db-grounded-response-2.0");
+  expect(response.result.promptVersion).toBe("db-grounded-response-2.1");
 });
 it.each(["KNOWLEDGE_NOT_FOUND", "KNOWLEDGE_INVALID"])(
   "%s prevents any model call",

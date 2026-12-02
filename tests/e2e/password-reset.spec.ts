@@ -77,7 +77,9 @@ test("recovery callback validates confirmation and updates password (simulated)"
   expect(updates).toBe(0);
   await page.getByLabel("새 비밀번호 확인").fill("changed-password-123");
   await page.getByRole("button", { name: "비밀번호 변경하기" }).click();
-  await expect(page.getByRole("status")).toContainText("비밀번호를 변경했어요");
+  await expect(
+    page.getByRole("status").filter({ hasText: "비밀번호를 변경했어요" }),
+  ).toBeVisible();
   expect(updates).toBe(1);
 });
 test("mail failure is shown without claiming delivery (simulated)", async ({

@@ -292,7 +292,7 @@ export default function Admin() {
                 ["분석 완료", completed.toLocaleString() + "건"],
                 ["등록 회원", (data?.members.total ?? 0) + "명"],
                 ["이용 제한", (data?.members.blocked ?? 0) + "명"],
-                ["검색 근거", knowledge.length + "개"],
+                ["운영 검색 근거", (data?.status.knowledge?.count ?? 0) + "개"],
               ].map(([k, v]) => (
                 <article key={k}>
                   <p>{k}</p>
@@ -443,12 +443,13 @@ export default function Admin() {
                     {governance.candidates.reduce((sum, r) => sum + r.count, 0)}
                     건 · 전문가 검토 승인{" "}
                     {governance.eligibility.public_eligible}개 · 공식 조문 일반
-                    안내 {governance.eligibility.official_general ?? 0}개
+                    안내 {governance.eligibility.official_general ?? 0}개 · 판례
+                    일반 안내 {governance.eligibility.official_judgments ?? 0}개
                   </p>
                   <p>
-                    판례는 전문가 검토와 이용조건 확인 후 사용합니다. 공식
-                    조문은 별도 원문 대조와 이용조건 확인을 거친 제한적 일반
-                    안내에만 사용합니다.
+                    일반 안내 자료는 관리자 단독 승인을 받은 조문과 판례입니다.
+                    공식 원문과 대조하고 현재 외부 AI 이용 권한이 있는 자료만
+                    집계합니다.
                   </p>
                   {governance.datasets.map((d) => (
                     <details key={d.id}>
@@ -475,11 +476,7 @@ export default function Admin() {
                   ))}
                 </>
               )}
-              <h2>출처 대조를 마친 자료</h2>
-              <p>
-                판례 원문 대조와 법률가 검토는 별개입니다. 현재 자료는 법률가
-                검토 대기 상태이며, 개별 사건의 책임을 확정하지 않습니다.
-              </p>
+              <h2>근거 자료 목록</h2>
               <label>
                 자료 검색
                 <input
@@ -498,15 +495,37 @@ export default function Admin() {
                   </p>
                   <h2>{k.source.title}</h2>
                   <p>{k.content}</p>
-                  <p className="notice">적용 한계: {k.source.scope}</p>
+                  <p className="notice">{k.source.scope}</p>
                   <p className="small">
-                    출처 확인 {k.source.checkedAt} · 법률가 검토{" "}
+                    {k.source.use === "internal"
+                      ? "내부 참고 자료"
+                      : "운영 일반 안내 · 관리자 단독 승인"}{" "}
+                    · 출처 확인 {k.source.checkedAt} · 법률가 검토{" "}
                     {k.source.humanLegalReview === "approved" ? "완료" : "대기"}
                   </p>
                   <a href={k.source.url} target="_blank" rel="noreferrer">
                     공식 원문 ↗
                   </a>
-                  {k.source.verification && (
+                  {k.source.reviewEvidence && (
+                    <p className="small">
+                      <a
+                        href={k.source.reviewEvidence.crossCheckUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        대조 자료 ↗
+                      </a>
+                      {" · "}
+                      <a
+                        href={k.source.reviewEvidence.permissionEvidenceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        이용 근거 ↗
+                      </a>
+                    </p>
+                  )}
+                  {!k.source.reviewEvidence && k.source.verification && (
                     <>
                       {" "}
                       ·{" "}

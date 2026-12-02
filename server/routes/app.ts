@@ -94,10 +94,7 @@ export function createApp(
           config,
           undefined,
           repo instanceof PostgresRepository
-            ? new PostgresKnowledgeRetriever(
-                repo,
-                config.PUBLIC_LAUNCH_ENABLED === "true",
-              )
+            ? new PostgresKnowledgeRetriever(repo, true)
             : undefined,
         )
       : new MockAnalysisProvider());

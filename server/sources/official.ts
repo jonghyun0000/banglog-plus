@@ -1,6 +1,7 @@
 import { passesRepairTeamReview } from "./team-review.js";
+import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import manifest from "../../data/official-statutes.v2.json" with { type: "json" };
+import manifest from "../../data/official-statutes.v3.json" with { type: "json" };
 import { sourceSchema } from "../../shared/schema.js";
 
 export const officialDatasetVersion = manifest.version;
@@ -17,6 +18,13 @@ export function isVerifiedOfficialRow(row: Record<string, unknown>): boolean {
     !!chunk &&
     passesRepairTeamReview(`repair-${chunk.sourceId}`) &&
     !!source &&
+    source.version === chunk.sourceVersion &&
+    source.reviewEvidence.originalSha256 ===
+      createHash("sha256").update(chunk.originalText).digest("hex") &&
+    chunk.originalSha256 === source.reviewEvidence.originalSha256 &&
+    chunk.text ===
+      `[공식 조문 원문] ${chunk.originalText}\n[안내 범위] ${source.scope}` &&
+    isDeepStrictEqual(chunk.issues, source.issues) &&
     row.dataset_version === officialDatasetVersion &&
     row.source_id === chunk.sourceId &&
     row.source_version === chunk.sourceVersion &&
@@ -25,6 +33,8 @@ export function isVerifiedOfficialRow(row: Record<string, unknown>): boolean {
     row.content === chunk.text &&
     isDeepStrictEqual(row.source, source) &&
     isDeepStrictEqual(row.issues, chunk.issues) &&
+    isDeepStrictEqual(row.keywords, chunk.keywords) &&
+    isDeepStrictEqual(row.observations, chunk.observations) &&
     row.technical_status === "verified" &&
     row.human_legal_review === "pending" &&
     row.use_scope === "general"

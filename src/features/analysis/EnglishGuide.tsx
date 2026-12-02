@@ -1,10 +1,29 @@
 import { sourceLink } from "../../../shared/source-link";
-import type { Analysis, Intake } from "../../../shared/schema";
+import type { Analysis, Intake, LegalSource } from "../../../shared/schema";
 import { isLightingIssue } from "../../../shared/lighting";
 import { repairGuidance } from "../../../shared/questions";
 import { useLanguage } from "../../app/language";
 import { Button } from "../../components/ui/Elements";
 import { ResultOverview, englishActions } from "./ResultOverview";
+
+const citationTitles: Record<string, string> = {
+  "housing-14": "Housing Lease Protection Act, Article 14",
+  "building-16":
+    "Act on Ownership and Management of Condominium Buildings, Article 16",
+  "building-17":
+    "Act on Ownership and Management of Condominium Buildings, Article 17",
+  "2023da249661": "Supreme Court of Korea · 2023Da249661",
+  "2018da291347": "Supreme Court of Korea · 2018Da291347",
+  "94da34692": "Supreme Court of Korea · 94Da34692 and 94Da34708",
+  "2010da89876": "Supreme Court of Korea · 2010Da89876 and 2010Da89883",
+  "2014na13609": "Seoul Central District Court · 2014Na13609",
+};
+
+function englishCitation(source: LegalSource) {
+  const civilArticle = /^civil-(\d+)$/.exec(source.id);
+  if (civilArticle) return `Civil Act, Article ${civilArticle[1]}`;
+  return citationTitles[source.id];
+}
 
 export function EnglishGuide({
   result,
@@ -107,17 +126,39 @@ export function EnglishGuide({
                         item.id === citation.sourceId &&
                         item.version === citation.sourceVersion,
                     );
+                    const title = source && englishCitation(source);
                     return (
                       source && (
-                        <a
-                          key={source.id}
-                          href={sourceLink(source.url)}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          Read the Korean original{" "}
-                          <span lang="ko">· {source.title}</span>
-                        </a>
+                        <div key={source.id} className="source">
+                          {title && (
+                            <p>
+                              <strong>{title}</strong>
+                            </p>
+                          )}
+                          <a
+                            href={sourceLink(source.url)}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Read the Korean original{" "}
+                            <span lang="ko">· {source.title}</span>
+                          </a>
+                          {source.reviewBasis && (
+                            <details>
+                              <summary>Source details</summary>
+                              <p lang="ko">{citation.claim}</p>
+                              <p lang="ko">{source.scope}</p>
+                              <p className="small">
+                                {source.reviewBasis === "official_judgment"
+                                  ? "Judgment text checked."
+                                  : "Statutory text checked."}{" "}
+                                {source.humanLegalReview === "approved"
+                                  ? "Expert legal review approved."
+                                  : "Expert legal review pending."}
+                              </p>
+                            </details>
+                          )}
+                        </div>
                       )
                     );
                   })}

@@ -232,7 +232,7 @@ export const sourceSchema = z.object({
   effectiveDate: z.string().nullable(),
   technicalStatus: z.enum(["verified", "pending"]),
   humanLegalReview: z.enum(["pending", "approved"]),
-  reviewBasis: z.literal("official_statute").optional(),
+  reviewBasis: z.enum(["official_statute", "official_judgment"]).optional(),
   reviewEvidence: z
     .object({
       crossCheckUrl: z.string().url(),
@@ -319,7 +319,7 @@ export const analysisSchema = z.object({
   retrieval: z
     .object({
       datasetVersion: z.string(),
-      method: z.literal("postgres-filter-keyword-1"),
+      method: z.enum(["postgres-filter-keyword-1", "postgres-fact-scope-2"]),
       chunks: z
         .array(
           z.object({

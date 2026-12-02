@@ -1,0 +1,9 @@
+{
+  "datasetVersion": "official-judgments-2026-12-02.v1",
+  "approvalType": "administrator_single",
+  "administratorId": "project-owner-jonghyun",
+  "approvedAt": "2026-12-02",
+  "approvedUse": "public_general_and_external_gpt",
+  "authorizationBasis": "프로젝트 관리자의 2026-12-02 요청에 근거한 5건의 한정 승인. 공식 판결을 대조한 자체 요약·주장과 명시된 적용 범위만 허용한다. 법률 전문가 검토는 대기 상태다.",
+  "sha256": "a456c5c790da58265aace2208c4eced5affa68a70b5e412d666d90a4749779e4"
+}

@@ -173,7 +173,7 @@ for (const [width, height] of [
       page.getByText("관리자 단독 승인 · 팀 교차·전문가 검토 미완료", {
         exact: false,
       }),
-    ).toHaveCount(7);
+    ).toHaveCount(12);
     await expect(page.locator(".repair-summary")).toContainText(
       "내일 업체 방문 예정",
     );

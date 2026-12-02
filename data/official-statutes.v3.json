@@ -1,0 +1,584 @@
+{
+  "version": "official-statutes-2026-12-02.v3",
+  "sources": [
+    {
+      "id": "civil-623",
+      "version": "2026-03-17.official-2026-12-02.v3",
+      "title": "민법 제623조 · 임대인의 의무",
+      "institution": "국가법령정보센터 / 법무부",
+      "url": "https://www.law.go.kr/LSW/lsLinkProc.do?efYd=20260317&joNo=062300&lsClsCd=L&lsNm=%EB%AF%BC%EB%B2%95&mode=11",
+      "location": "제623조",
+      "checkedAt": "2026-12-02",
+      "effectiveDate": "2026-03-17",
+      "technicalStatus": "verified",
+      "humanLegalReview": "pending",
+      "use": "general",
+      "reviewBasis": "official_statute",
+      "scope": "수리 요청의 일반 원칙만 안내. 사소한 수리·특약·사용상 과실·원인을 별도로 확인하며 전액 배상이나 책임 비율을 도출하지 않음.",
+      "issues": [
+        "mold",
+        "leak",
+        "boiler",
+        "surface",
+        "drain",
+        "fixture"
+      ],
+      "reviewEvidence": {
+        "crossCheckUrl": "https://easylaw.go.kr/CSP/CnpClsMainBtr.laf?ccfNo=4&cciNo=2&cnpClsNo=3&csmSeq=1171&menuType=cnpcls&popMenu=ov",
+        "permissionEvidenceUrl": "https://www.law.go.kr/lsLinkProc.do?joNo=000700&lsClsCd=L&lsNm=%EC%A0%80%EC%9E%91%EA%B6%8C%EB%B2%95&mode=11",
+        "originalSha256": "d6475b5032a8ecc401344a38aae67bfe3e4786983a0e22413caac85f9ca3c0a4",
+        "reviewerType": "ai_source_comparison"
+      }
+    },
+    {
+      "id": "civil-634",
+      "version": "2026-03-17.official-2026-12-02.v3",
+      "title": "민법 제634조 · 임차인의 통지의무",
+      "institution": "국가법령정보센터 / 법무부",
+      "url": "https://www.law.go.kr/LSW/lsLinkProc.do?efYd=20260317&joNo=063400&lsClsCd=L&lsNm=%EB%AF%BC%EB%B2%95&mode=11",
+      "location": "제634조",
+      "checkedAt": "2026-12-02",
+      "effectiveDate": "2026-03-17",
+      "technicalStatus": "verified",
+      "humanLegalReview": "pending",
+      "use": "general",
+      "reviewBasis": "official_statute",
+      "scope": "통지와 기록 보존의 일반 안내. 관리 담당자 연락이 임대인 통지를 항상 대체한다고 보지 않음. 늦게 알렸다고 모든 권리 상실·전액 과실로 단정하지 않음.",
+      "issues": [
+        "mold",
+        "leak",
+        "boiler",
+        "surface",
+        "drain",
+        "fixture"
+      ],
+      "reviewEvidence": {
+        "crossCheckUrl": "https://easylaw.go.kr/CSP/CnpClsMainBtr.laf?ccfNo=4&cciNo=2&cnpClsNo=3&csmSeq=1171&menuType=cnpcls&popMenu=ov",
+        "permissionEvidenceUrl": "https://www.law.go.kr/lsLinkProc.do?joNo=000700&lsClsCd=L&lsNm=%EC%A0%80%EC%9E%91%EA%B6%8C%EB%B2%95&mode=11",
+        "originalSha256": "e1bd67302045c8fc7e7130705a2e24d99d944ce7203b001eae0e5f0efd85eaf7",
+        "reviewerType": "ai_source_comparison"
+      }
+    },
+    {
+      "id": "civil-626",
+      "version": "2026-03-17.official-2026-12-02.v3",
+      "title": "민법 제626조 · 임차인의 상환청구권",
+      "institution": "국가법령정보센터 / 법무부",
+      "url": "https://www.law.go.kr/LSW/lsLinkProc.do?efYd=20260317&joNo=062600&lsClsCd=L&lsNm=%EB%AF%BC%EB%B2%95&mode=11",
+      "location": "제626조 제1항",
+      "checkedAt": "2026-12-02",
+      "effectiveDate": "2026-03-17",
+      "technicalStatus": "verified",
+      "humanLegalReview": "pending",
+      "use": "general",
+      "reviewBasis": "official_statute",
+      "scope": "제1항 필요비에 한정. 모든 수리비 반환 보장, 먼저 결제 권유, 임의 월세 공제 금지. 비용 필요성·원인·특약·증빙 확인과 협의 안내에만 사용.",
+      "issues": [
+        "mold",
+        "leak",
+        "boiler",
+        "surface",
+        "drain",
+        "fixture"
+      ],
+      "reviewEvidence": {
+        "crossCheckUrl": "https://easylaw.go.kr/CSP/CnpClsMainBtr.laf?ccfNo=4&cciNo=2&cnpClsNo=3&csmSeq=1171&menuType=cnpcls&popMenu=ov",
+        "permissionEvidenceUrl": "https://www.law.go.kr/lsLinkProc.do?joNo=000700&lsClsCd=L&lsNm=%EC%A0%80%EC%9E%91%EA%B6%8C%EB%B2%95&mode=11",
+        "originalSha256": "8e93d9fde597c60d0cd13d577476275e0252fa5a000bb4e45fde32439a0aa7e1",
+        "reviewerType": "ai_source_comparison"
+      }
+    },
+    {
+      "id": "civil-615",
+      "version": "2026-03-17.official-2026-12-02.v3",
+      "title": "민법 제615조 · 차주의 원상회복의무와 철거권",
+      "institution": "국가법령정보센터 / 법무부",
+      "url": "https://www.law.go.kr/LSW/lsLinkProc.do?efYd=20260317&joNo=061500&lsClsCd=L&lsNm=%EB%AF%BC%EB%B2%95&mode=11",
+      "location": "제615조",
+      "checkedAt": "2026-12-02",
+      "effectiveDate": "2026-03-17",
+      "technicalStatus": "verified",
+      "humanLegalReview": "pending",
+      "use": "general",
+      "reviewBasis": "official_statute",
+      "scope": "민법 제615조와 제654조를 함께 읽는 원상회복 일반 안내. 입주·반환 당시 상태와 기존 하자·특약·공제 사유를 확인한다. 전액 교체비·과실 비율·자동 보증금 공제를 도출하지 않는다.",
+      "issues": [
+        "surface",
+        "fixture"
+      ],
+      "reviewEvidence": {
+        "crossCheckUrl": "https://www.law.go.kr/법령/민법/제654조",
+        "permissionEvidenceUrl": "https://www.law.go.kr/lsLinkProc.do?joNo=000700&lsClsCd=L&lsNm=%EC%A0%80%EC%9E%91%EA%B6%8C%EB%B2%95&mode=11",
+        "originalSha256": "06a25f0be4857611639e10b1d90ccbd5122aba9e67bb82a24ee0587d7fe9ff52",
+        "reviewerType": "ai_source_comparison"
+      }
+    },
+    {
+      "id": "civil-654",
+      "version": "2026-03-17.official-2026-12-02.v3",
+      "title": "민법 제654조 · 준용규정",
+      "institution": "국가법령정보센터 / 법무부",
+      "url": "https://www.law.go.kr/LSW/lsLinkProc.do?efYd=20260317&joNo=065400&lsClsCd=L&lsNm=%EB%AF%BC%EB%B2%95&mode=11",
+      "location": "제654조",
+      "checkedAt": "2026-12-02",
+      "effectiveDate": "2026-03-17",
+      "technicalStatus": "verified",
+      "humanLegalReview": "pending",
+      "use": "general",
+      "reviewBasis": "official_statute",
+      "scope": "민법 제615조와 제654조를 함께 읽는 원상회복 일반 안내. 입주·반환 당시 상태와 기존 하자·특약·공제 사유를 확인한다. 전액 교체비·과실 비율·자동 보증금 공제를 도출하지 않는다.",
+      "issues": [
+        "surface",
+        "fixture"
+      ],
+      "reviewEvidence": {
+        "crossCheckUrl": "https://www.law.go.kr/법령/민법/제615조",
+        "permissionEvidenceUrl": "https://www.law.go.kr/lsLinkProc.do?joNo=000700&lsClsCd=L&lsNm=%EC%A0%80%EC%9E%91%EA%B6%8C%EB%B2%95&mode=11",
+        "originalSha256": "8d2b17cf5347a7218743c32f63e833aa4803b07ad6e752478458375e421d0b5c",
+        "reviewerType": "ai_source_comparison"
+      }
+    },
+    {
+      "id": "civil-624",
+      "version": "2026-03-17.official-2026-12-02.v3",
+      "title": "민법 제624조 · 임대인의 보존행위, 인용의무",
+      "institution": "국가법령정보센터 / 법무부",
+      "url": "https://www.law.go.kr/LSW/lsLinkProc.do?efYd=20260317&joNo=062400&lsClsCd=L&lsNm=%EB%AF%BC%EB%B2%95&mode=11",
+      "location": "제624조",
+      "checkedAt": "2026-12-02",
+      "effectiveDate": "2026-03-17",
+      "technicalStatus": "verified",
+      "humanLegalReview": "pending",
+      "use": "general",
+      "reviewBasis": "official_statute",
+      "scope": "임대인이 집의 보존에 필요한 작업을 제안한 경우에만 안내한다. 작업 목적·범위와 방문 시간을 확인한다. 이 조문으로 사전 협의 없는 출입이나 모든 공사를 허용한다고 해석하지 않는다.",
+      "issues": [
+        "mold",
+        "leak",
+        "boiler",
+        "surface",
+        "drain",
+        "fixture"
+      ],
+      "reviewEvidence": {
+        "crossCheckUrl": "https://www.law.go.kr/lsLinkProc.do?chrClsCd=010202&joNo=062400000&lsId=001706&lsNm=%EB%AF%BC%EB%B2%95&mode=2",
+        "permissionEvidenceUrl": "https://www.law.go.kr/lsLinkProc.do?joNo=000700&lsClsCd=L&lsNm=%EC%A0%80%EC%9E%91%EA%B6%8C%EB%B2%95&mode=11",
+        "originalSha256": "ed4510ff5350ee41f4373935b3c271fd05cba0f7feb43ec53a3321534f98f4bb",
+        "reviewerType": "ai_source_comparison"
+      }
+    },
+    {
+      "id": "civil-627",
+      "version": "2026-03-17.official-2026-12-02.v3",
+      "title": "민법 제627조 · 일부멸실 등과 감액청구, 해지권",
+      "institution": "국가법령정보센터 / 법무부",
+      "url": "https://www.law.go.kr/LSW/lsLinkProc.do?efYd=20260317&joNo=062700&lsClsCd=L&lsNm=%EB%AF%BC%EB%B2%95&mode=11",
+      "location": "제627조",
+      "checkedAt": "2026-12-02",
+      "effectiveDate": "2026-03-17",
+      "technicalStatus": "verified",
+      "humanLegalReview": "pending",
+      "use": "general",
+      "reviewBasis": "official_statute",
+      "scope": "세입자 과실 없이 임차물 일부를 사용·수익할 수 없었던 범위와 기간을 확인한다. 해지는 남은 부분만으로 임차 목적을 달성할 수 없는 경우에 한한다. 임의 월세 공제나 감액률을 안내하지 않는다.",
+      "issues": [
+        "mold",
+        "leak",
+        "boiler",
+        "surface",
+        "drain",
+        "fixture"
+      ],
+      "reviewEvidence": {
+        "crossCheckUrl": "https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1032403399",
+        "permissionEvidenceUrl": "https://www.law.go.kr/lsLinkProc.do?joNo=000700&lsClsCd=L&lsNm=%EC%A0%80%EC%9E%91%EA%B6%8C%EB%B2%95&mode=11",
+        "originalSha256": "4aae8fd80e1474737b6c21a9795a98a7d978625736496d0a5e4c569e52c3c732",
+        "reviewerType": "ai_source_comparison"
+      }
+    },
+    {
+      "id": "housing-14",
+      "version": "2026-01-02.official-2026-12-02.v3",
+      "title": "주택임대차보호법 제14조 제2항 제3호·제4호 · 주택임대차분쟁조정위원회",
+      "institution": "국가법령정보센터 / 법무부·국토교통부",
+      "url": "https://www.law.go.kr/LSW/lsLinkProc.do?efYd=20260102&joNo=001400&lsClsCd=L&lsNm=%EC%A3%BC%ED%83%9D%EC%9E%84%EB%8C%80%EC%B0%A8%EB%B3%B4%ED%98%B8%EB%B2%95&mode=11",
+      "location": "제14조 제2항 제3호·제4호",
+      "checkedAt": "2026-12-02",
+      "effectiveDate": "2026-01-02",
+      "technicalStatus": "verified",
+      "humanLegalReview": "pending",
+      "use": "general",
+      "reviewBasis": "official_statute",
+      "scope": "보증금·주택 반환 또는 유지·수선 의무 분쟁에서 조정위원회의 심의·조정 대상을 안내한다. 조정 성립이나 보증금 회수, 비용 배상 또는 처리 결과를 보장하지 않는다.",
+      "issues": [
+        "mold",
+        "leak",
+        "boiler",
+        "surface",
+        "drain",
+        "fixture"
+      ],
+      "reviewEvidence": {
+        "crossCheckUrl": "https://law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1031475719",
+        "permissionEvidenceUrl": "https://www.law.go.kr/lsLinkProc.do?joNo=000700&lsClsCd=L&lsNm=%EC%A0%80%EC%9E%91%EA%B6%8C%EB%B2%95&mode=11",
+        "originalSha256": "32a815d5ab0963421cddb9d77fe3a4e1286006912fcb53f9d273c3db8e2b85c8",
+        "reviewerType": "ai_source_comparison"
+      }
+    },
+    {
+      "id": "building-16",
+      "version": "2023-09-29.official-2026-12-02.v3",
+      "title": "집합건물법 제16조 · 공용부분의 관리",
+      "institution": "국가법령정보센터 / 법무부",
+      "url": "https://www.law.go.kr/LSW/lsLinkProc.do?efYd=20230929&joNo=001600&lsClsCd=L&lsNm=%EC%A7%91%ED%95%A9%EA%B1%B4%EB%AC%BC%EC%9D%98+%EC%86%8C%EC%9C%A0+%EB%B0%8F+%EA%B4%80%EB%A6%AC%EC%97%90+%EA%B4%80%ED%95%9C+%EB%B2%95%EB%A5%A0&mode=11",
+      "location": "제16조",
+      "checkedAt": "2026-12-02",
+      "effectiveDate": "2023-09-29",
+      "technicalStatus": "verified",
+      "humanLegalReview": "pending",
+      "use": "general",
+      "reviewBasis": "official_statute",
+      "scope": "집합건물의 공용부분일 가능성이 구체적으로 제시된 경우 해당 설비와 규약, 관리 주체를 확인한다. 제1항의 예외·공유자의 보존행위와 제3항의 규약을 고려한다. 누수 흔적만으로 공용부분이나 책임자를 단정하지 않는다.",
+      "issues": [
+        "mold",
+        "leak",
+        "boiler",
+        "surface",
+        "drain",
+        "fixture"
+      ],
+      "reviewEvidence": {
+        "crossCheckUrl": "https://law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1020634555",
+        "permissionEvidenceUrl": "https://www.law.go.kr/lsLinkProc.do?joNo=000700&lsClsCd=L&lsNm=%EC%A0%80%EC%9E%91%EA%B6%8C%EB%B2%95&mode=11",
+        "originalSha256": "9e7d344921f520e37e38b31ed682c99b1c0054f253fec5850693524f23556b7d",
+        "reviewerType": "ai_source_comparison"
+      }
+    },
+    {
+      "id": "building-17",
+      "version": "2023-09-29.official-2026-12-02.v3",
+      "title": "집합건물법 제17조 · 공용부분의 부담ㆍ수익",
+      "institution": "국가법령정보센터 / 법무부",
+      "url": "https://www.law.go.kr/LSW/lsLinkProc.do?efYd=20230929&joNo=001700&lsClsCd=L&lsNm=%EC%A7%91%ED%95%A9%EA%B1%B4%EB%AC%BC%EC%9D%98+%EC%86%8C%EC%9C%A0+%EB%B0%8F+%EA%B4%80%EB%A6%AC%EC%97%90+%EA%B4%80%ED%95%9C+%EB%B2%95%EB%A5%A0&mode=11",
+      "location": "제17조",
+      "checkedAt": "2026-12-02",
+      "effectiveDate": "2023-09-29",
+      "technicalStatus": "verified",
+      "humanLegalReview": "pending",
+      "use": "general",
+      "reviewBasis": "official_statute",
+      "scope": "집합건물의 공용부분에 대한 공유자 사이의 내부 비용 분담에 한정한다. 규약과 비용 부과 근거를 확인한다. 세입자 개인의 수리비·손해배상 책임이나 전유부분의 비용을 정하는 규정으로 사용하지 않는다.",
+      "issues": [
+        "mold",
+        "leak",
+        "boiler",
+        "surface",
+        "drain",
+        "fixture"
+      ],
+      "reviewEvidence": {
+        "crossCheckUrl": "https://www.law.go.kr/LSW/lsLinkCommonInfo.do?ancYnChk=&chrClsCd=010202&lsJoLnkSeq=1020634295",
+        "permissionEvidenceUrl": "https://www.law.go.kr/lsLinkProc.do?joNo=000700&lsClsCd=L&lsNm=%EC%A0%80%EC%9E%91%EA%B6%8C%EB%B2%95&mode=11",
+        "originalSha256": "c9ce680a25562504a1a1bab1c8c101c090ed6fdf75757a946d1120ec654fe02e",
+        "reviewerType": "ai_source_comparison"
+      }
+    }
+  ],
+  "chunks": [
+    {
+      "id": "official-civil-623-v3",
+      "sourceId": "civil-623",
+      "sourceVersion": "2026-03-17.official-2026-12-02.v3",
+      "claimId": "official-623",
+      "claim": "임대인에게 사용에 지장이 있는 증상과 점검·수리를 요청할 수 있어요. 이 조문만으로 원인이나 모든 비용의 부담을 확정하지 않아요.",
+      "text": "[공식 조문 원문] 임대인은 목적물을 임차인에게 인도하고 계약존속중 그 사용, 수익에 필요한 상태를 유지하게 할 의무를 부담한다.\n[안내 범위] 수리 요청의 일반 원칙만 안내. 사소한 수리·특약·사용상 과실·원인을 별도로 확인하며 전액 배상이나 책임 비율을 도출하지 않음.",
+      "issues": [
+        "mold",
+        "leak",
+        "boiler",
+        "surface",
+        "drain",
+        "fixture"
+      ],
+      "keywords": [
+        "수리",
+        "고장",
+        "점검",
+        "누수",
+        "배수",
+        "곰팡이"
+      ],
+      "observations": [],
+      "originalText": "임대인은 목적물을 임차인에게 인도하고 계약존속중 그 사용, 수익에 필요한 상태를 유지하게 할 의무를 부담한다.",
+      "originalSha256": "d6475b5032a8ecc401344a38aae67bfe3e4786983a0e22413caac85f9ca3c0a4"
+    },
+    {
+      "id": "official-civil-634-v3",
+      "sourceId": "civil-634",
+      "sourceVersion": "2026-03-17.official-2026-12-02.v3",
+      "claimId": "official-634",
+      "claim": "수리가 필요한 사실을 알게 되면 임대인에게 지체 없이 알려야 해요. 임대인이 이미 알고 있는 경우는 예외이며, 발견 시점과 연락 내용을 남겨 두면 상황 확인에 도움이 돼요.",
+      "text": "[공식 조문 원문] 임차물의 수리를 요하거나 임차물에 대하여 권리를 주장하는 자가 있는 때에는 임차인은 지체없이 임대인에게 이를 통지하여야 한다. 그러나 임대인이 이미 이를 안 때에는 그러하지 아니하다.\n[안내 범위] 통지와 기록 보존의 일반 안내. 관리 담당자 연락이 임대인 통지를 항상 대체한다고 보지 않음. 늦게 알렸다고 모든 권리 상실·전액 과실로 단정하지 않음.",
+      "issues": [
+        "mold",
+        "leak",
+        "boiler",
+        "surface",
+        "drain",
+        "fixture"
+      ],
+      "keywords": [
+        "연락",
+        "통지",
+        "답변",
+        "사진",
+        "발견",
+        "관리"
+      ],
+      "observations": [],
+      "originalText": "임차물의 수리를 요하거나 임차물에 대하여 권리를 주장하는 자가 있는 때에는 임차인은 지체없이 임대인에게 이를 통지하여야 한다. 그러나 임대인이 이미 이를 안 때에는 그러하지 아니하다.",
+      "originalSha256": "e1bd67302045c8fc7e7130705a2e24d99d944ce7203b001eae0e5f0efd85eaf7"
+    },
+    {
+      "id": "official-civil-626-v3",
+      "sourceId": "civil-626",
+      "sourceVersion": "2026-03-17.official-2026-12-02.v3",
+      "claimId": "official-626",
+      "claim": "임차물이 보존되는 데 필요한 비용을 지출했다면 상환을 청구할 수 있다는 규정이 있어요. 실제로 필요비에 해당하는지와 계약 내용·지출 증빙을 확인해야 해요.",
+      "text": "[공식 조문 원문] ①임차인이 임차물의 보존에 관한 필요비를 지출한 때에는 임대인에 대하여 그 상환을 청구할 수 있다.\n[안내 범위] 제1항 필요비에 한정. 모든 수리비 반환 보장, 먼저 결제 권유, 임의 월세 공제 금지. 비용 필요성·원인·특약·증빙 확인과 협의 안내에만 사용.",
+      "issues": [
+        "mold",
+        "leak",
+        "boiler",
+        "surface",
+        "drain",
+        "fixture"
+      ],
+      "keywords": [
+        "비용",
+        "견적",
+        "영수증",
+        "수리비",
+        "청구",
+        "지출"
+      ],
+      "observations": [],
+      "originalText": "①임차인이 임차물의 보존에 관한 필요비를 지출한 때에는 임대인에 대하여 그 상환을 청구할 수 있다.",
+      "originalSha256": "8e93d9fde597c60d0cd13d577476275e0252fa5a000bb4e45fde32439a0aa7e1"
+    },
+    {
+      "id": "official-civil-615-v3",
+      "sourceId": "civil-615",
+      "sourceVersion": "2026-03-17.official-2026-12-02.v3",
+      "claimId": "official-615",
+      "claim": "민법 제654조에 따라 임대차에도 제615조의 원상회복 규정이 준용돼요. 입주·반환 상태와 특약·공제 사유를 함께 확인하고, 이 조문만으로 전액 교체비나 책임 비율을 정하지 않아요.",
+      "text": "[공식 조문 원문] 차주가 차용물을 반환하는 때에는 이를 원상에 회복하여야 한다. 이에 부속시킨 물건은 철거할 수 있다.\n[안내 범위] 민법 제615조와 제654조를 함께 읽는 원상회복 일반 안내. 입주·반환 당시 상태와 기존 하자·특약·공제 사유를 확인한다. 전액 교체비·과실 비율·자동 보증금 공제를 도출하지 않는다.",
+      "issues": [
+        "surface",
+        "fixture"
+      ],
+      "keywords": [
+        "벽지",
+        "장판",
+        "퇴실",
+        "보증금",
+        "공제",
+        "원상회복",
+        "입주",
+        "특약"
+      ],
+      "observations": [],
+      "originalText": "차주가 차용물을 반환하는 때에는 이를 원상에 회복하여야 한다. 이에 부속시킨 물건은 철거할 수 있다.",
+      "originalSha256": "06a25f0be4857611639e10b1d90ccbd5122aba9e67bb82a24ee0587d7fe9ff52"
+    },
+    {
+      "id": "official-civil-654-v3",
+      "sourceId": "civil-654",
+      "sourceVersion": "2026-03-17.official-2026-12-02.v3",
+      "claimId": "official-654",
+      "claim": "민법 제654조에 따라 임대차에도 제615조의 원상회복 규정이 준용돼요. 입주·반환 상태와 특약·공제 사유를 함께 확인하고, 이 조문만으로 전액 교체비나 책임 비율을 정하지 않아요.",
+      "text": "[공식 조문 원문] 제610조제1항, 제615조 내지 제617조의 규정은 임대차에 이를 준용한다.\n[안내 범위] 민법 제615조와 제654조를 함께 읽는 원상회복 일반 안내. 입주·반환 당시 상태와 기존 하자·특약·공제 사유를 확인한다. 전액 교체비·과실 비율·자동 보증금 공제를 도출하지 않는다.",
+      "issues": [
+        "surface",
+        "fixture"
+      ],
+      "keywords": [
+        "벽지",
+        "장판",
+        "퇴실",
+        "보증금",
+        "공제",
+        "원상회복",
+        "입주",
+        "특약"
+      ],
+      "observations": [],
+      "originalText": "제610조제1항, 제615조 내지 제617조의 규정은 임대차에 이를 준용한다.",
+      "originalSha256": "8d2b17cf5347a7218743c32f63e833aa4803b07ad6e752478458375e421d0b5c"
+    },
+    {
+      "id": "official-civil-624-v3",
+      "sourceId": "civil-624",
+      "sourceVersion": "2026-03-17.official-2026-12-02.v3",
+      "claimId": "official-civil-624",
+      "claim": "집주인이 집을 보존하는 데 필요한 수리를 하려는 경우 세입자는 그 작업을 거절할 수 없어요. 어떤 작업이 필요한지 확인하고, 출입할 사람과 방문 시간을 미리 조율해 보세요.",
+      "text": "[공식 조문 원문] 임대인이 임대물의 보존에 필요한 행위를 하는 때에는 임차인은 이를 거절하지 못한다.\n[안내 범위] 임대인이 집의 보존에 필요한 작업을 제안한 경우에만 안내한다. 작업 목적·범위와 방문 시간을 확인한다. 이 조문으로 사전 협의 없는 출입이나 모든 공사를 허용한다고 해석하지 않는다.",
+      "issues": [
+        "mold",
+        "leak",
+        "boiler",
+        "surface",
+        "drain",
+        "fixture"
+      ],
+      "keywords": [
+        "수리 방문",
+        "방문 일정",
+        "출입 협의",
+        "출입 거부",
+        "수리 거부",
+        "보존행위",
+        "보존에 필요한 수리",
+        "점검 방문",
+        "공사 일정"
+      ],
+      "observations": [],
+      "originalText": "임대인이 임대물의 보존에 필요한 행위를 하는 때에는 임차인은 이를 거절하지 못한다.",
+      "originalSha256": "ed4510ff5350ee41f4373935b3c271fd05cba0f7feb43ec53a3321534f98f4bb"
+    },
+    {
+      "id": "official-civil-627-v3",
+      "sourceId": "civil-627",
+      "sourceVersion": "2026-03-17.official-2026-12-02.v3",
+      "claimId": "official-civil-627",
+      "claim": "세입자 과실 없이 집의 일부를 쓸 수 없게 됐다면 그 부분의 비율에 따른 월세 감액을 청구할 수 있어요. 남은 공간만으로 임차 목적을 달성할 수 없을 때는 해지도 가능해요. 사용하지 못한 공간과 기간을 기록해 두세요.",
+      "text": "[공식 조문 원문] ①임차물의 일부가 임차인의 과실없이 멸실 기타 사유로 인하여 사용, 수익할 수 없는 때에는 임차인은 그 부분의 비율에 의한 차임의 감액을 청구할 수 있다.\n②전항의 경우에 그 잔존부분으로 임차의 목적을 달성할 수 없는 때에는 임차인은 계약을 해지할 수 있다.\n[안내 범위] 세입자 과실 없이 임차물 일부를 사용·수익할 수 없었던 범위와 기간을 확인한다. 해지는 남은 부분만으로 임차 목적을 달성할 수 없는 경우에 한한다. 임의 월세 공제나 감액률을 안내하지 않는다.",
+      "issues": [
+        "mold",
+        "leak",
+        "boiler",
+        "surface",
+        "drain",
+        "fixture"
+      ],
+      "keywords": [
+        "차임 감액",
+        "월세 감액",
+        "월세 감면",
+        "방을 못",
+        "욕실을 못",
+        "사용 불가",
+        "사용할 수 없",
+        "사용하지 못",
+        "이용할 수 없",
+        "계약 해지",
+        "방을 쓸 수 없"
+      ],
+      "observations": [],
+      "originalText": "①임차물의 일부가 임차인의 과실없이 멸실 기타 사유로 인하여 사용, 수익할 수 없는 때에는 임차인은 그 부분의 비율에 의한 차임의 감액을 청구할 수 있다.\n②전항의 경우에 그 잔존부분으로 임차의 목적을 달성할 수 없는 때에는 임차인은 계약을 해지할 수 있다.",
+      "originalSha256": "4aae8fd80e1474737b6c21a9795a98a7d978625736496d0a5e4c569e52c3c732"
+    },
+    {
+      "id": "official-housing-14-v3",
+      "sourceId": "housing-14",
+      "sourceVersion": "2026-01-02.official-2026-12-02.v3",
+      "claimId": "official-housing-14",
+      "claim": "수선 의무를 두고 의견이 갈리거나 보증금·집 반환에 관한 다툼이 있다면 주택임대차분쟁조정위원회의 조정 대상이 될 수 있어요. 계약서와 수선 요청, 상대방의 답변, 공제 내역을 모아 두세요.",
+      "text": "[공식 조문 원문] ② 조정위원회는 다음 각 호의 사항을 심의ㆍ조정한다.\n3. 보증금 또는 임차주택의 반환에 관한 분쟁\n4. 임차주택의 유지ㆍ수선 의무에 관한 분쟁\n[안내 범위] 보증금·주택 반환 또는 유지·수선 의무 분쟁에서 조정위원회의 심의·조정 대상을 안내한다. 조정 성립이나 보증금 회수, 비용 배상 또는 처리 결과를 보장하지 않는다.",
+      "issues": [
+        "mold",
+        "leak",
+        "boiler",
+        "surface",
+        "drain",
+        "fixture"
+      ],
+      "keywords": [
+        "분쟁조정",
+        "분쟁 조정",
+        "조정위원회",
+        "수선 분쟁",
+        "수리 분쟁",
+        "보증금 반환",
+        "보증금 공제 분쟁",
+        "수리 의무 분쟁"
+      ],
+      "observations": [],
+      "originalText": "② 조정위원회는 다음 각 호의 사항을 심의ㆍ조정한다.\n3. 보증금 또는 임차주택의 반환에 관한 분쟁\n4. 임차주택의 유지ㆍ수선 의무에 관한 분쟁",
+      "originalSha256": "32a815d5ab0963421cddb9d77fe3a4e1286006912fcb53f9d273c3db8e2b85c8"
+    },
+    {
+      "id": "official-building-16-v3",
+      "sourceId": "building-16",
+      "sourceVersion": "2023-09-29.official-2026-12-02.v3",
+      "claimId": "official-building-16",
+      "claim": "집합건물의 공용부분이라면 관리 사항은 원칙적으로 집회 결의로 정하고, 각 공유자가 보존행위를 할 수 있어요. 규약에 따라 달라질 수 있으니 관리단에 해당 설비가 공용부분인지, 어떤 점검 절차를 따르는지 확인해 보세요.",
+      "text": "[공식 조문 원문] ① 공용부분의 관리에 관한 사항은 제15조제1항 본문 및 제15조의2의 경우를 제외하고는 제38조제1항에 따른 통상의 집회결의로써 결정한다. 다만, 보존행위는 각 공유자가 할 수 있다.\n② 구분소유자의 승낙을 받아 전유부분을 점유하는 자는 제1항 본문에 따른 집회에 참석하여 그 구분소유자의 의결권을 행사할 수 있다. 다만, 구분소유자와 점유자가 달리 정하여 관리단에 통지한 경우에는 그러하지 아니하며, 구분소유자의 권리ㆍ의무에 특별한 영향을 미치는 사항을 결정하기 위한 집회인 경우에는 점유자는 사전에 구분소유자에게 의결권 행사에 대한 동의를 받아야 한다.\n③ 제1항 및 제2항에 규정된 사항은 규약으로써 달리 정할 수 있다.\n④ 제1항 본문의 경우에는 제15조제2항을 준용한다.\n[안내 범위] 집합건물의 공용부분일 가능성이 구체적으로 제시된 경우 해당 설비와 규약, 관리 주체를 확인한다. 제1항의 예외·공유자의 보존행위와 제3항의 규약을 고려한다. 누수 흔적만으로 공용부분이나 책임자를 단정하지 않는다.",
+      "issues": [
+        "mold",
+        "leak",
+        "boiler",
+        "surface",
+        "drain",
+        "fixture"
+      ],
+      "keywords": [
+        "공용부분",
+        "공용 부분",
+        "공용 배관",
+        "공용배관",
+        "공용 설비",
+        "공용설비",
+        "공용관",
+        "공동 배관",
+        "공용 복도",
+        "공용 옥상",
+        "관리단",
+        "관리규약"
+      ],
+      "observations": [],
+      "originalText": "① 공용부분의 관리에 관한 사항은 제15조제1항 본문 및 제15조의2의 경우를 제외하고는 제38조제1항에 따른 통상의 집회결의로써 결정한다. 다만, 보존행위는 각 공유자가 할 수 있다.\n② 구분소유자의 승낙을 받아 전유부분을 점유하는 자는 제1항 본문에 따른 집회에 참석하여 그 구분소유자의 의결권을 행사할 수 있다. 다만, 구분소유자와 점유자가 달리 정하여 관리단에 통지한 경우에는 그러하지 아니하며, 구분소유자의 권리ㆍ의무에 특별한 영향을 미치는 사항을 결정하기 위한 집회인 경우에는 점유자는 사전에 구분소유자에게 의결권 행사에 대한 동의를 받아야 한다.\n③ 제1항 및 제2항에 규정된 사항은 규약으로써 달리 정할 수 있다.\n④ 제1항 본문의 경우에는 제15조제2항을 준용한다.",
+      "originalSha256": "9e7d344921f520e37e38b31ed682c99b1c0054f253fec5850693524f23556b7d"
+    },
+    {
+      "id": "official-building-17-v3",
+      "sourceId": "building-17",
+      "sourceVersion": "2023-09-29.official-2026-12-02.v3",
+      "claimId": "official-building-17",
+      "claim": "집합건물 공용부분의 관리비용은 규약에 다른 정함이 없으면 공유자들이 지분 비율에 따라 부담해요. 세입자에게 수리비가 청구됐다면 어느 부분의 수리인지, 어떤 규약과 계약 조항에 따른 청구인지 확인해 보세요.",
+      "text": "[공식 조문 원문] 각 공유자는 규약에 달리 정한 바가 없으면 그 지분의 비율에 따라 공용부분의 관리비용과 그 밖의 의무를 부담하며 공용부분에서 생기는 이익을 취득한다.\n[안내 범위] 집합건물의 공용부분에 대한 공유자 사이의 내부 비용 분담에 한정한다. 규약과 비용 부과 근거를 확인한다. 세입자 개인의 수리비·손해배상 책임이나 전유부분의 비용을 정하는 규정으로 사용하지 않는다.",
+      "issues": [
+        "mold",
+        "leak",
+        "boiler",
+        "surface",
+        "drain",
+        "fixture"
+      ],
+      "keywords": [
+        "공용부분 수리비",
+        "공용 배관 수리비",
+        "공용배관 비용",
+        "공용 관리비",
+        "공용부분 비용",
+        "비용 분담",
+        "지분 비율",
+        "관리비 부과",
+        "관리비용",
+        "관리규약"
+      ],
+      "observations": [],
+      "originalText": "각 공유자는 규약에 달리 정한 바가 없으면 그 지분의 비율에 따라 공용부분의 관리비용과 그 밖의 의무를 부담하며 공용부분에서 생기는 이익을 취득한다.",
+      "originalSha256": "c9ce680a25562504a1a1bab1c8c101c090ed6fdf75757a946d1120ec654fe02e"
+    }
+  ],
+  "verification": {
+    "checkedAt": "2026-12-02",
+    "reviewerType": "ai_source_comparison",
+    "humanLegalReview": "pending",
+    "permissionEvidenceUrl": "https://www.law.go.kr/lsLinkProc.do?joNo=000700&lsClsCd=L&lsNm=%EC%A0%80%EC%9E%91%EA%B6%8C%EB%B2%95&mode=11",
+    "permissionBasis": "저작권법 제7조 제1호에 해당하는 법률 원문과 서비스가 작성한 안내를 사용한다. 조문 출처와 발췌한 항·호를 각 자료에 표시한다.",
+    "limitations": "공식 조문과 자체 안내의 대조 결과다. 개별 사건에 관한 법률 전문가 검토는 진행되지 않았다.",
+    "portalPolicy": "https://www.law.go.kr/LSW/legalCopyright.do?menuId=803&subMenuId=79"
+  }
+}

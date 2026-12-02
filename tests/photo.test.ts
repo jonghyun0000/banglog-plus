@@ -195,9 +195,11 @@ test("photo signs enter DB retrieval, but original input is not changed and miss
     count: 1,
   });
   expect(retrieve.mock.calls[0]).toBeTruthy();
-  const args = retrieve.mock.calls as unknown as [[{ description: string }]];
-  expect(args[0][0].description).toContain("물자국·젖은 흔적");
-  expect(defaultIntake.description).not.toContain("물자국·젖은 흔적");
+  const args = retrieve.mock.calls as unknown as [
+    [typeof defaultIntake, AbortSignal, string],
+  ];
+  expect(args[0][0]).toEqual(defaultIntake);
+  expect(args[0][2]).toContain("물자국·젖은 흔적");
 });
 
 function fakeReading(readings: unknown[]) {

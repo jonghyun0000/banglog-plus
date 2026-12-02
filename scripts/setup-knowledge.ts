@@ -1,3 +1,4 @@
+import { approvedLegalSeedSql } from "./approved-legal-seed.js";
 import { readFile } from "node:fs/promises";
 import { parse } from "dotenv";
 import pg from "pg";
@@ -47,6 +48,19 @@ async function main() {
         ),
       );
     await admin.query(await readFile("data/repair-knowledge.v2.sql", "utf8"));
+    const generalScope = await admin.query(
+      "select pg_get_constraintdef(oid) as definition from pg_constraint where conrelid='banglog_plus.legal_source_versions'::regclass and conname='official_general_scope_check'",
+    );
+    if (!generalScope.rows[0]?.definition.includes("official_judgment"))
+      await admin.query(
+        await readFile(
+          "supabase/migrations/20261202000000_official_judgment_scope.sql",
+          "utf8",
+        ),
+      );
+    await admin.query(`begin;
+${approvedLegalSeedSql()}
+commit;`);
     const counts = await admin.query(
       "select count(*)::int as chunks, count(distinct source_id)::int as sources from banglog_plus.knowledge_chunks where dataset_version=$1",
       [datasetVersion],
