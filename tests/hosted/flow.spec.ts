@@ -99,8 +99,14 @@ for (const issue of [
       page.getByRole("button", { name: "현재 세션 기록 삭제" }),
     ).toHaveCount(0);
     expect(
-      await page.evaluate(() => [localStorage.length, sessionStorage.length]),
-    ).toEqual([0, 0]);
+      await page.evaluate(() => ({
+        preferences: Object.fromEntries(Object.entries(localStorage)),
+        sessionEntries: sessionStorage.length,
+      })),
+    ).toEqual({
+      preferences: { "banglog-plus-language": "ko" },
+      sessionEntries: 0,
+    });
     expect(dataRequests).toEqual([]);
     expect(errors).toEqual([]);
   });
