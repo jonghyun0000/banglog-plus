@@ -31,17 +31,6 @@
   color: #fff;
   background: #204fb8;
 }
-.home-country-row {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0 10px;
-}
-.home-country-row > .text-button {
-  padding-inline: 0;
-  text-align: end;
-}
 .us-guide {
   margin: 26px 0;
   display: grid;
@@ -143,9 +132,4 @@
 }
 .us-source:focus {
   outline: 2px solid var(--blue);
-}
-.us-shell footer {
-  border-top: 1px solid var(--line);
-  padding-block: 18px;
-  font-size: 0.875rem;
 }

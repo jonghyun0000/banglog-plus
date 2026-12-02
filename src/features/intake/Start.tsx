@@ -6,13 +6,9 @@ import { Button, ArrowIcon, SectionTitle } from "../../components/ui/Elements";
 export function Home({
   onStart,
   onLighting,
-  onPrivacy,
-  onReferences,
 }: {
   onStart: () => void;
   onLighting: () => void;
-  onPrivacy: () => void;
-  onReferences: () => void;
 }) {
   const { t, language } = useLanguage();
   return (
@@ -79,12 +75,6 @@ export function Home({
         <p className="small disclaimer">
           {t("AI 안내이며, 법적 판단을 확정하지 않아요.")}
         </p>
-        <button className="text-button" onClick={onReferences}>
-          {t("수리 전 참고 판례 보기")}
-        </button>
-        <button className="text-button muted" onClick={onPrivacy}>
-          {t("개인정보·이용 안내")}
-        </button>
       </div>
     </div>
   );

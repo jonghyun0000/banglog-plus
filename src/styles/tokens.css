@@ -120,14 +120,14 @@ strong {
 }
 .language-switch {
   min-height: 44px;
-  margin-inline-start: 8px;
+  margin-inline-start: auto;
+  margin-inline-end: 10px;
   white-space: nowrap;
 }
 .english-shell .app-header {
   gap: 8px;
 }
-.english-shell .app-header .brand,
-.english-shell .app-header .mode-label {
+.english-shell .app-header .brand {
   white-space: nowrap;
 }
 .english-shell .home h1,
@@ -139,13 +139,6 @@ strong {
   letter-spacing: -0.02em;
   color: var(--blue);
   margin-left: 3px;
-}
-.mode-label {
-  font-size: 0.875rem;
-  color: var(--muted);
-  background: #edf0f4;
-  padding: 3px 10px;
-  border-radius: 7px;
 }
 .top-nav {
   display: flex;
@@ -822,10 +815,6 @@ select,
   }
 }
 
-.account-entry {
-  display: block;
-  margin-left: auto;
-}
 .saved-message {
   white-space: pre-wrap;
 }
@@ -1299,40 +1288,12 @@ select,
   border: 0;
 }
 
-.history-invite {
-  margin: 28px 0 12px;
-  padding: 22px;
-  border: 1px solid #dce6f7;
-  border-radius: 18px;
-  background: #f0f5ff;
-}
-.history-invite h2 {
-  font-size: 19px;
-  margin: 0 0 10px;
-}
-.history-invite p {
-  font-size: 14px;
-  line-height: 1.7;
-  color: #536276;
-}
 .app-footer {
   margin-top: 30px;
   padding: 22px 0 12px;
   border-top: 1px solid #e1e8f2;
   color: #64748b;
   text-align: center;
-}
-.app-footer nav {
-  display: flex;
-  gap: 18px;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-  margin-bottom: 8px;
-  font-size: 13px;
-}
-.app-footer .text-button {
-  font-size: 13px;
 }
 .connection-panel.connection-compact {
   border: 0;
@@ -1347,10 +1308,6 @@ select,
   min-height: 44px;
   padding: 8px 0;
 }
-.app-footer .connection-compact > button {
-  display: block;
-  margin: auto;
-}
 .connection-compact .connection-body {
   background: #fff;
   border: 1px solid #e1e8f2;
@@ -1360,9 +1317,6 @@ select,
 @media (max-width: 380px) {
   .app-header {
     gap: 8px;
-  }
-  .account-entry {
-    font-size: 12px;
   }
 }
 

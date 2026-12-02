@@ -1,3 +1,4 @@
+import { openRepairLog } from "../helpers/service-menu";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 for (const [width, height] of [
@@ -24,7 +25,7 @@ for (const [width, height] of [
       if (r.method() === "POST") writes.push(r.url());
     });
     await page.goto("/");
-    await page.getByRole("button", { name: "수선 요청·퇴실 기록장" }).click();
+    await openRepairLog(page);
     await page.getByRole("button", { name: "새 수선 기록 만들기" }).click();
     await page.getByLabel("문제 위치 (같은 위치끼리 비교)").fill("욕실 천장");
     await page
@@ -136,7 +137,7 @@ for (const [width, height] of [
       page.getByRole("status").filter({ hasText: "이 기기에 저장했어요." }),
     ).toBeVisible();
     await page.reload();
-    await page.getByRole("button", { name: "수선 요청·퇴실 기록장" }).click();
+    await openRepairLog(page);
     await expect(
       page.getByLabel("저장된 수선 기록").locator("option"),
     ).toHaveCount(2);
@@ -205,7 +206,7 @@ test("failed local write preserves text and never claims delivery", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "수선 요청·퇴실 기록장" }).click();
+  await openRepairLog(page);
   await page.getByRole("button", { name: "새 수선 기록 만들기" }).click();
   await page.getByLabel("문제 위치 (같은 위치끼리 비교)").fill("세탁실");
   await page.getByLabel("발견 사진·영상 첨부").setInputFiles({
@@ -237,7 +238,7 @@ test("same-location entry/exit photos and playable video survive reload", async 
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "수선 요청·퇴실 기록장" }).click();
+  await openRepairLog(page);
   await page.getByRole("button", { name: "새 수선 기록 만들기" }).click();
   await page.getByLabel("문제 위치 (같은 위치끼리 비교)").fill("세탁실 바닥");
   const media = await page.evaluate(async () => {
@@ -303,7 +304,7 @@ test("same-location entry/exit photos and playable video survive reload", async 
     .click();
   await expect(page.getByRole("status")).toContainText("이 기기에 저장");
   await page.reload();
-  await page.getByRole("button", { name: "수선 요청·퇴실 기록장" }).click();
+  await openRepairLog(page);
   await page
     .getByLabel("저장된 수선 기록")
     .selectOption({ label: "세탁실 바닥 · 발견일 미입력" });

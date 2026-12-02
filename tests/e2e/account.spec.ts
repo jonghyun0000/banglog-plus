@@ -1,3 +1,4 @@
+import { openServiceMenu } from "../helpers/service-menu";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
@@ -16,8 +17,9 @@ test("account remains optional when remote login is not configured", async ({
   page,
 }) => {
   await page.goto("/");
-  await page
-    .getByRole("button", { name: "로그인 · 내 기록", exact: true })
+  const menu = await openServiceMenu(page);
+  await menu
+    .getByRole("button", { name: "로그인해서 내 기록 보기", exact: true })
     .click();
   await expect(
     page.getByRole("button", { name: "현도컴퍼니 계정으로 로그인" }),

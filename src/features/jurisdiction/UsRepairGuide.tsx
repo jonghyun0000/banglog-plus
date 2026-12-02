@@ -5,9 +5,12 @@ import {
   type UsGuideInput,
   type UsGuideResult,
 } from "../../../shared/us-guide";
+import { publicDashboardAllowed } from "../../../shared/release";
 import { getUsState, usStates } from "../../../shared/us-states";
 import { useLanguage } from "../../app/language";
 import { Button } from "../../components/ui/Elements";
+import { ServiceMenu } from "../../components/ui/ServiceMenu";
+import { Status } from "../status/Status";
 import { UsOfficialTexts } from "./UsOfficialTexts";
 import { CountryPicker } from "./CountryPicker";
 import type { Residence, UsState } from "./residence";
@@ -182,6 +185,15 @@ export function UsRepairGuide({
         >
           {en ? "한국어" : "English"}
         </button>
+        <ServiceMenu
+          accountHref="/?account=1"
+          accountLabel={text(
+            "로그인해서 한국 서비스 기록 보기",
+            "Sign in to view my South Korea records",
+          )}
+          connection={<Status compact language={language} />}
+          showAdmin={publicDashboardAllowed()}
+        />
       </header>
       <main id="main">
         <CountryPicker
@@ -451,11 +463,6 @@ export function UsRepairGuide({
           </form>
         )}
       </main>
-      <footer>
-        <a href="/?account=1">
-          {text("한국 서비스의 내 기록", "My South Korea records")}
-        </a>
-      </footer>
     </div>
   );
 }
