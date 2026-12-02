@@ -1,0 +1,151 @@
+.country-picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.country-picker legend {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin: 0 0 3px;
+  font-weight: 600;
+}
+.country-picker > div {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 2px;
+  border: 1px solid #bac7d9;
+  border-radius: 9px;
+  background: #fff;
+}
+.country-picker button {
+  min-height: 38px;
+  padding: 3px 12px;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #394659;
+  background: transparent;
+}
+.country-picker button[aria-pressed="true"] {
+  color: #fff;
+  background: #204fb8;
+}
+.home-country-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+.home-country-row > .text-button {
+  padding-inline: 0;
+  text-align: end;
+}
+.us-guide {
+  margin: 26px 0;
+  display: grid;
+  gap: 16px;
+}
+.us-guide h1 {
+  font-size: clamp(1.65rem, 7vw, 2rem);
+  line-height: 1.22;
+}
+.us-intro {
+  color: var(--muted);
+}
+.us-field {
+  display: grid;
+  gap: 5px;
+  font-weight: 650;
+}
+.us-field select {
+  font-weight: 450;
+  min-height: 46px;
+  padding: 9px 12px;
+}
+.us-field-note {
+  margin-top: -8px;
+}
+.us-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #374151;
+  line-height: 1.5;
+}
+.us-check input {
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  flex-shrink: 0;
+  accent-color: var(--blue);
+}
+.us-risk,
+.us-notice,
+.us-emergency,
+.us-source {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+}
+.us-emergency {
+  background: #fff5f4;
+  color: #751a14;
+}
+.us-emergency a {
+  color: #751a14;
+  display: inline-block;
+  padding-top: 8px;
+  font-weight: 700;
+}
+.us-source {
+  margin-top: 10px;
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.us-source h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.us-steps {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin: 0;
+}
+.us-steps li + li {
+  margin-top: 12px;
+}
+.us-step-source {
+  display: inline-block;
+  font-size: 0.875rem;
+  margin-inline-start: 6px;
+}
+.us-region {
+  color: #224aa0;
+  font-weight: 650;
+  font-size: 0.875rem;
+}
+.us-notice {
+  background: #edf3ff;
+  color: #234176;
+}
+.us-reading {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.us-reading li a {
+  display: inline-block;
+  padding-block: 7px;
+}
+.us-source:focus {
+  outline: 2px solid var(--blue);
+}
+.us-shell footer {
+  border-top: 1px solid var(--line);
+  padding-block: 18px;
+  font-size: 0.875rem;
+}

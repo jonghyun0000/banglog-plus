@@ -46,6 +46,10 @@ for (const lang of ["ko", "en"] as const) {
       });
     });
     await page.goto(`/?lang=${lang}`);
+    if (lang === "en")
+      await page
+        .getByRole("button", { name: "South Korea", exact: true })
+        .click();
     await click("전구가 고장났어요");
     await click("전구 한 개가 켜지지 않아요");
     await page

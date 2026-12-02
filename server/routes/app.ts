@@ -48,6 +48,7 @@ import type { Guest, Repository } from "../repositories/types.js";
 import { MemoryRepository } from "../repositories/memory.js";
 import { PostgresRepository } from "../repositories/postgres.js";
 import { PostgresKnowledgeRetriever } from "../sources/retrieval.js";
+import { registerUsRepairGuide } from "./us-guide.js";
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export function createApp(
   options: {
@@ -171,6 +172,11 @@ export function createApp(
     config,
     repo instanceof PostgresRepository ? repo : null,
     provider,
+  );
+  registerUsRepairGuide(
+    app,
+    config,
+    repo instanceof PostgresRepository ? repo : null,
   );
   app.get("/api/config", async () => state);
   app.post("/api/buildings", async (req, reply) => {

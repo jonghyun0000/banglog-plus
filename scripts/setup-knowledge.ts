@@ -1,3 +1,4 @@
+import { usLegalApprovalSql, usLegalSeedSql } from "./us-legal-seed.js";
 import { approvedLegalSeedSql } from "./approved-legal-seed.js";
 import { readFile } from "node:fs/promises";
 import { parse } from "dotenv";
@@ -60,6 +61,20 @@ async function main() {
       );
     await admin.query(`begin;
 ${approvedLegalSeedSql()}
+commit;`);
+    const usTable = await admin.query(
+      "select to_regclass('banglog_plus.us_legal_sources') as name",
+    );
+    if (!usTable.rows[0].name)
+      await admin.query(
+        await readFile(
+          "supabase/migrations/20261202073000_us_legal_sources.sql",
+          "utf8",
+        ),
+      );
+    await admin.query(`begin;
+${usLegalSeedSql()}
+${usLegalApprovalSql()}
 commit;`);
     const counts = await admin.query(
       "select count(*)::int as chunks, count(distinct source_id)::int as sources from banglog_plus.knowledge_chunks where dataset_version=$1",

@@ -22,6 +22,10 @@ for (const language of ["ko", "en"]) {
   }) => {
     await page.setViewportSize({ width: 360, height: 640 });
     await page.goto(`/?lang=${language}`);
+    if (language === "en")
+      await page
+        .getByRole("button", { name: "South Korea", exact: true })
+        .click();
     await click(
       page,
       language === "ko" ? "전구가 고장났어요" : "A light isn’t working",
