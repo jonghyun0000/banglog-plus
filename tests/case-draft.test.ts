@@ -76,6 +76,24 @@ describe("tab case snapshots", () => {
     expect(snapshot.input.contract).toBe("");
     expect(snapshot.confirmSafety).toBe(true);
   });
+  it("restores compatible California symptoms and keeps older drafts without symptoms", () => {
+    const draft = {
+      state: "CA",
+      issue: "plumbing",
+      contact: "reported",
+      hudHousing: false,
+      danger: false,
+    };
+    storeCase("us", id, draft);
+    expect(readUsCase(id, "CA")).toEqual(draft);
+    storeCase("us", id, { ...draft, scenario: "multi-backup" });
+    expect(readUsCase(id, "CA")?.scenario).toBe("multi-backup");
+    storeCase("us", id, { ...draft, scenario: "replaceable-bulb" });
+    expect(readUsCase(id, "CA")).toEqual({ ...draft, scenario: undefined });
+    storeCase("us", id, { ...draft, state: "NY", scenario: "single-sink" });
+    expect(readUsCase(id, "NY")?.scenario).toBeUndefined();
+    expect(readUsCase(id, "CA")).toBeNull();
+  });
   it("rejects wrong case IDs, stale records, invalid input and another state", () => {
     vi.useFakeTimers();
     storeCase("kr", id, koreanSnapshot(defaultIntake, false, [], false));

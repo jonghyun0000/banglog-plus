@@ -2,6 +2,11 @@ import { z } from "zod";
 import { intakeSchema, type Intake } from "../../shared/schema";
 import { sanitizeIntake, hasDanger } from "../../shared/safety";
 import { usGuideInputSchema } from "../../shared/us-guide";
+import {
+  caScenarios,
+  isCaRepairIssue,
+  isScenarioForIssue,
+} from "../../shared/ca-repair";
 
 const retention = 24 * 60 * 60 * 1000;
 const key = (region: "kr" | "us") => "banglog-plus.case-draft.v1." + region;
@@ -103,9 +108,17 @@ const usDraft = usGuideInputSchema
   .extend({
     issue: z.union([usGuideInputSchema.shape.issue, z.literal("")]),
     contact: z.union([usGuideInputSchema.shape.contact, z.literal("")]),
+    scenario: z.enum(caScenarios).optional(),
   })
   .strict();
 export const readUsCase = (id: unknown, state: string) => {
   const draft = readCase("us", id, usDraft);
-  return draft?.state === state ? draft : null;
+  if (!draft || draft.state !== state) return null;
+  if (
+    draft.scenario &&
+    (!isCaRepairIssue(state, draft.issue) ||
+      !isScenarioForIssue(draft.issue, draft.scenario))
+  )
+    return { ...draft, scenario: undefined };
+  return draft;
 };

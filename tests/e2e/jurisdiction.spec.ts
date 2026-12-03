@@ -332,6 +332,7 @@ test("editing a case keeps its housing status, while starting again requests fre
     await button(page, "Banglog Plus home").click();
     if (shortcut) {
       await button(page, "A light isn’t working").click();
+      await button(page, "One replaceable bulb is out").click();
       await button(page, "I haven’t reported it").click();
     } else {
       await selectIssue(page);
