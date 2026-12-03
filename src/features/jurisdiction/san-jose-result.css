@@ -12,12 +12,14 @@
   border-bottom: 1px solid var(--line);
 }
 .sj-price-line {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 0 12px;
 }
 .sj-price-line h3 {
+  flex: 1 1 12rem;
+  min-width: min(12rem, 100%);
   margin: 0;
   font-size: 1rem;
 }
@@ -64,4 +66,44 @@
 }
 .sj-request .small:not(:empty) {
   margin-top: 8px;
+}
+
+.us-price-toggle,
+.us-price-external {
+  display: inline-block;
+  margin: 0.4rem 0;
+  padding: 0.45rem 0;
+  color: #1748b0;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.us-price-form {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.7rem 0;
+}
+.us-price-form label {
+  display: grid;
+  gap: 0.24rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.us-price-form input,
+.us-price-form select {
+  width: 100%;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0.5rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid #8794a5;
+  border-radius: 8px;
+}
+.us-compare [role="status"]:not(:empty) {
+  margin-block: 8px;
 }

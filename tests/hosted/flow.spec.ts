@@ -264,5 +264,8 @@ test("the static California repair demo discloses local processing and keeps the
   await expect(
     page.getByRole("textbox", { name: "영문 수리 요청문 수정" }),
   ).toHaveValue(/light fixture/);
+  await expect(
+    page.getByRole("button", { name: "도시별 최신 공개 가격 확인" }),
+  ).toHaveCount(0);
   expect(requests).toEqual([]);
 });

@@ -1,3 +1,5 @@
+import type { UsPhotoResult } from "../../../shared/us-photo";
+import { readUsPhoto } from "./us-photo-request";
 import { clearCase, readUsCase, storeCase } from "../../app/case-draft";
 import {
   isCaRepairIssue,
@@ -86,6 +88,8 @@ export function UsRepairGuide({
   );
   const [aiConsent, setAiConsent] = useState(false);
   const [result, setResult] = useState<UsGuideResult | null>(null);
+  const [photoResult, setPhotoResult] = useState<UsPhotoResult | null>(null);
+  const [readingPhoto, setReadingPhoto] = useState(false);
   const flowId = useRef(resume.id);
   useEffect(() => {
     if (state && window.history.state?.usFlow === flowId.current) {
@@ -198,6 +202,7 @@ export function UsRepairGuide({
   function changeDetails() {
     cancelRequest();
     setResult(null);
+    setPhotoResult(null);
     setAiConsent(false);
   }
   function chooseIssue(next: UsGuideInput["issue"]) {
@@ -255,7 +260,7 @@ export function UsRepairGuide({
     navigate("review");
   }
 
-  async function submit(retrySourcesOnly = false) {
+  async function submit(retrySourcesOnly = false, image?: string) {
     const allowed = retrySourcesOnly
       ? step === "result" && result?.sourceLookup === "unavailable"
       : step === "review";
@@ -285,6 +290,24 @@ export function UsRepairGuide({
     const controller = new AbortController();
     request.current = controller;
     navigate("loading", retrySourcesOnly);
+    const sendPhoto = !retrySourcesOnly && !offlineDemo && Boolean(image);
+    setReadingPhoto(sendPhoto);
+    let finding: UsPhotoResult | null = retrySourcesOnly ? photoResult : null;
+    if (sendPhoto && image) {
+      finding = await readUsPhoto(
+        { country: "US", issue, danger, consent: true, images: [image] },
+        controller.signal,
+      );
+      if (request.current !== controller) return;
+      setReadingPhoto(false);
+    }
+    if (finding?.status === "safety") {
+      request.current = null;
+      setPhotoResult(finding);
+      setResult(basicUsGuide({ ...input, danger: true }));
+      navigate("result", true);
+      return;
+    }
     let guide = basicUsGuide(input);
     const timeout = window.setTimeout(() => controller.abort(), 40_000);
     try {
@@ -321,6 +344,7 @@ export function UsRepairGuide({
       window.clearTimeout(timeout);
       if (request.current === controller) {
         request.current = null;
+        setPhotoResult(finding);
         setResult(guide);
         navigate("result", true);
       }
@@ -529,6 +553,7 @@ export function UsRepairGuide({
             )}
             {step === "review" && issue && contact && (
               <UsReview
+                key={language}
                 stateName={stateName}
                 issue={issue}
                 contact={contact}
@@ -548,7 +573,11 @@ export function UsRepairGuide({
                   setResult(null);
                   setAiConsent(value);
                 }}
-                onSubmit={() => void submit()}
+                onEditPhoto={() => {
+                  setResult(null);
+                  setPhotoResult(null);
+                }}
+                onSubmit={(image) => void submit(false, image)}
               />
             )}
             {step === "loading" && (
@@ -561,10 +590,15 @@ export function UsRepairGuide({
                   )}
                 </h1>
                 <p>
-                  {text(
-                    "선택한 주와 상황에 적용할 근거를 확인하고 있어요.",
-                    "Checking sources for your state and situation.",
-                  )}
+                  {readingPhoto
+                    ? text(
+                        "보내기로 한 사진에서 눈에 보이는 특징을 확인하고 있어요.",
+                        "Checking the photo you chose to send for visible details.",
+                      )
+                    : text(
+                        "선택한 주와 상황에 적용할 근거를 확인하고 있어요.",
+                        "Checking sources for your state and situation.",
+                      )}
                 </p>
                 <Button
                   secondary
@@ -584,6 +618,7 @@ export function UsRepairGuide({
               contact && (
                 <div hidden={step !== "result"}>
                   <UsResult
+                    photo={photoResult}
                     result={result}
                     issue={issue}
                     contact={contact}

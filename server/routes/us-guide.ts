@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
@@ -17,7 +16,8 @@ import {
   type UsGuideInput,
   type UsGuideResult,
 } from "../../shared/us-guide.js";
-import { clientIp } from "../admin/routes.js";
+import { clientIp, hash } from "../admin/routes.js";
+import { withUsAiBudget } from "../ai/us-budget.js";
 import { publicConfig, type Config } from "../config.js";
 import { Operations } from "../operations.js";
 import type { PostgresRepository } from "../repositories/postgres.js";
@@ -294,35 +294,16 @@ export function registerUsRepairGuide(
           maxOutput: Math.min(600, config.MAX_OUTPUT_TOKENS),
           guardedCall:
             repo && ops
-              ? async (tokens, work) => {
-                  const ip = createHash("sha256")
-                    .update(clientIp(req))
-                    .digest("hex");
-                  await ops.rate(`us-guide:${ip}`, 12, 3600000);
-                  const lease = await ops.lease(config.MAX_CONCURRENT);
-                  try {
-                    if (controller.signal.aborted)
-                      throw new Error("US_GUIDE_CANCELLED");
-                    const usd = config.DAILY_BUDGET_USD
-                      ? (tokens *
-                          Math.max(
-                            Number(config.INPUT_USD_PER_MILLION),
-                            Number(config.OUTPUT_USD_PER_MILLION),
-                          )) /
-                        1e6
-                      : null;
-                    await repo.reserve(tokens, usd, {
-                      calls: config.MAX_DAILY_CALLS,
-                      tokens: config.MAX_DAILY_TOKENS,
-                      usd: config.DAILY_BUDGET_USD
-                        ? Number(config.DAILY_BUDGET_USD)
-                        : null,
-                    });
-                    return await work();
-                  } finally {
-                    await ops.release(lease);
-                  }
-                }
+              ? (tokens, work) =>
+                  withUsAiBudget(
+                    config,
+                    repo,
+                    ops,
+                    `us-guide:${hash(clientIp(req))}`,
+                    tokens,
+                    controller.signal,
+                    work,
+                  )
               : undefined,
         },
         controller.signal,

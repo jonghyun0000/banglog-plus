@@ -49,6 +49,8 @@ import { MemoryRepository } from "../repositories/memory.js";
 import { PostgresRepository } from "../repositories/postgres.js";
 import { PostgresKnowledgeRetriever } from "../sources/retrieval.js";
 import { registerUsRepairGuide } from "./us-guide.js";
+import { registerUsRepairPhoto } from "./us-photo.js";
+import { registerUsPrices } from "./us-prices.js";
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export function createApp(
   options: {
@@ -178,6 +180,12 @@ export function createApp(
     config,
     repo instanceof PostgresRepository ? repo : null,
   );
+  registerUsRepairPhoto(
+    app,
+    config,
+    repo instanceof PostgresRepository ? repo : null,
+  );
+  registerUsPrices(app, limit);
   app.get("/api/config", async () => state);
   app.post("/api/buildings", async (req, reply) => {
     const lot = lotSchema.parse(req.body);
