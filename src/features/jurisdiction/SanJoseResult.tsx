@@ -6,6 +6,8 @@ import { useLanguage } from "../../app/language";
 import { Button } from "../../components/ui/Elements";
 import { platform } from "../../platform";
 import { sanJoseRepairRequest } from "./san-jose-request";
+import { UsPriceCompare } from "./UsPriceCompare";
+import { generalRepairRequest } from "./us-repair-request";
 import "./san-jose-result.css";
 
 const dollars = new Intl.NumberFormat("en-US", {
@@ -76,25 +78,33 @@ export function SanJoseResult({
   scenario,
   contact,
   issue,
+  state = "CA",
+  photoObservation,
 }: {
-  scenario: CaRepairScenario;
+  scenario?: CaRepairScenario;
+  state?: string;
+  photoObservation?: string;
   contact: UsGuideInput["contact"];
   issue: UsGuideInput["issue"];
 }) {
   const { language } = useLanguage();
   const en = language === "en";
-  const prices = sanJosePrices(scenario).slice(0, 3);
-  const message = sanJoseRepairRequest(scenario, contact, issue);
+  const prices = scenario ? sanJosePrices(scenario).slice(0, 3) : [];
+  const request = scenario
+    ? sanJoseRepairRequest(scenario, contact, issue)
+    : generalRepairRequest(issue, contact);
 
+  const message = photoObservation
+    ? request + "\n" + photoObservation
+    : request;
   return (
     <>
-      <section
-        className="result-card us-result-card sj-prices"
-        aria-labelledby="sj-prices-title"
+      <UsPriceCompare
+        key={[state, issue, scenario, language].join("-")}
+        state={state}
+        issue={issue}
+        scenario={scenario}
       >
-        <h2 id="sj-prices-title">
-          {en ? "San Jose price references" : "산호세 가격 참고"}
-        </h2>
         {prices.length > 0 ? (
           <>
             <ul>
@@ -140,14 +150,14 @@ export function SanJoseResult({
                 : "비교용 달러 가격이에요. 예약 전 서면 견적을 받아 실제 금액과 부담 주체를 확인하세요."}
             </p>
           </>
-        ) : (
+        ) : scenario ? (
           <p className="sj-prices-note">
             {en
               ? "There’s no verified San Jose price for this selection yet. Ask maintenance to identify the work and itemize the visit, parts and labor."
               : "이 선택에 맞는 산호세 가격 자료는 아직 없어요. 관리 담당자에게 필요한 작업을 확인한 뒤 출장비·부품비·공임을 나눈 견적을 요청하세요."}
           </p>
-        )}
-      </section>
+        ) : null}
+      </UsPriceCompare>
       <RequestEditor key={message} initial={message} />
     </>
   );

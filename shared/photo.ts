@@ -21,6 +21,9 @@ export const photoSignSchema = z.enum(
   ],
 );
 type Sign = z.infer<typeof photoSignSchema>;
+export function isPhotoHazardSign(sign: Sign) {
+  return sign === "fire_smoke" || sign === "exposed_wiring";
+}
 
 const locations = {
   window_edge: "창틀 가장자리",
@@ -77,7 +80,7 @@ export const photoViewLabels: Record<PhotoView, string> = {
   drain: "배수구 주변 사진",
   before: "입주 당시 사진·점검표",
 };
-const locationSchema = z.enum(
+export const photoLocationSchema = z.enum(
   Object.keys(locations) as [
     keyof typeof locations,
     ...(keyof typeof locations)[],
@@ -106,7 +109,7 @@ export const photoReadingSchema = z
             relevant: z.boolean(),
             clear: z.boolean(),
             signs: z.array(photoSignSchema).max(6),
-            locations: z.array(locationSchema).max(3),
+            locations: z.array(photoLocationSchema).max(3),
             views: z.array(viewSchema.exclude(["before"])).max(5),
             displayIsError: z.boolean(),
             labelIsManufactureDate: z.boolean(),
@@ -242,11 +245,7 @@ export function photoContext(photo?: PhotoResult) {
     : "";
 }
 export function photoDanger(photo?: PhotoResult) {
-  return (
-    photo?.status === "analyzed" &&
-    (photo.signs.includes("fire_smoke") ||
-      photo.signs.includes("exposed_wiring"))
-  );
+  return photo?.status === "analyzed" && photo.signs.some(isPhotoHazardSign);
 }
 
 export function photoClarification(input: Intake, photo?: PhotoResult) {

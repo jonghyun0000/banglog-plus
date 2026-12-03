@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { describeUsPhoto, type UsPhotoResult } from "../../../shared/us-photo";
+import { UsPhotoReview } from "./UsPhotoReview";
+import { UsPhotoFindings } from "./UsPhotoResult";
 import {
   caScenarios,
   isScenarioForIssue,
@@ -324,6 +328,7 @@ export function UsReview({
   aiConsent,
   offlineDemo,
   onHousing,
+  onEditPhoto,
   onConsent,
   onSubmit,
   onEditState,
@@ -339,8 +344,9 @@ export function UsReview({
   aiConsent: boolean;
   offlineDemo: boolean;
   onHousing: (value: boolean) => void;
+  onEditPhoto: () => void;
   onConsent: (value: boolean) => void;
-  onSubmit: () => void;
+  onSubmit: (image?: string) => void;
   onEditState?: () => void;
   onEditIssue: () => void;
   onEditContact: () => void;
@@ -348,6 +354,8 @@ export function UsReview({
 }) {
   const { language } = useLanguage();
   const en = language === "en";
+  const [photo, setPhoto] = useState<string>();
+  const [photoConsent, setPhotoConsent] = useState(false);
   const rows = [
     {
       label: en ? "State where you rent" : "임대주택이 있는 주",
@@ -445,8 +453,8 @@ export function UsReview({
               <small>
                 {scenario && scenario !== "unsure"
                   ? en
-                    ? "Send my state, issue, contact status, public housing choice, guide language and selected symptom to OpenAI to prioritize my next steps. The price list and repair request stay on this device."
-                    : "선택한 주·문제·연락 상태·공공주택 여부·언어와 증상을 OpenAI에 보내 다음 행동의 순서를 정해요. 가격표와 수리 요청문은 기기에만 남아요."
+                    ? "Send my state, issue, contact status, public housing choice, guide language and selected symptom to OpenAI to prioritize my next steps. Your edited repair request stays on this device."
+                    : "선택한 주·문제·연락 상태·공공주택 여부·언어와 증상을 OpenAI에 보내 다음 행동의 순서를 정해요. 직접 수정한 수리 요청문은 기기에만 남아요."
                   : en
                     ? "Send my state, issue, contact status, public housing choice and guide language to OpenAI to prioritize my next steps."
                     : "선택한 주·문제·연락 상태·공공주택 여부와 언어를 OpenAI에 보내 다음 행동의 순서를 정해요."}
@@ -459,8 +467,23 @@ export function UsReview({
           </label>
         )}
       </fieldset>
+      {!offlineDemo && (
+        <UsPhotoReview
+          image={photo}
+          consent={photoConsent}
+          onImage={(image) => {
+            onEditPhoto();
+            setPhotoConsent(false);
+            setPhoto(image);
+          }}
+          onConsent={(value) => {
+            onEditPhoto();
+            setPhotoConsent(value);
+          }}
+        />
+      )}
       <div className="actions">
-        <Button onClick={onSubmit}>
+        <Button onClick={() => onSubmit(photoConsent ? photo : undefined)}>
           {en ? "Get my guide" : "다음 행동 확인하기"}
         </Button>
       </div>
@@ -470,6 +493,7 @@ export function UsReview({
 
 export function UsResult({
   result,
+  photo,
   issue,
   contact,
   hudHousing,
@@ -478,6 +502,7 @@ export function UsResult({
   scenario,
 }: {
   result: UsGuideResult;
+  photo: UsPhotoResult | null;
   issue: Issue;
   contact: Contact;
   hudHousing: boolean;
@@ -487,11 +512,31 @@ export function UsResult({
 }) {
   const { language } = result;
   const en = language === "en";
+  if (result.mode === "safety") {
+    return (
+      <div className="result-screen us-result">
+        <section className="safety-notice us-emergency" role="alert">
+          <h1 tabIndex={-1}>
+            {en ? "Get to safety now" : "지금은 안전이 먼저예요"}
+          </h1>
+          <p>{result.steps[0]}</p>
+          <a href="tel:911">{en ? "Call 911" : "911에 전화"}</a>
+        </section>
+        {photo && <UsPhotoFindings photo={photo} issue={issue} />}
+        <Button secondary onClick={onEdit}>
+          {en ? "Edit my selections" : "선택 내용 수정"}
+        </Button>
+      </div>
+    );
+  }
+
   const localFirstAction =
     scenario &&
     !(result.mode === "live" && result.firstActionScenario === scenario)
       ? sanJoseFirstAction(scenario, issue, language)
       : undefined;
+  const observed =
+    photo?.status === "observed" ? photo.observations[0] : undefined;
   const nextStepsStart = localFirstAction ? 0 : 1;
   const state = getUsState(result.state);
   const stateName = state
@@ -589,9 +634,25 @@ export function UsResult({
           </section>
         </div>
       </section>
-      {scenario && (
-        <SanJoseResult scenario={scenario} contact={contact} issue={issue} />
-      )}
+      {photo && <UsPhotoFindings photo={photo} issue={issue} />}
+      <SanJoseResult
+        photoObservation={
+          observed
+            ? describeUsPhoto(
+                {
+                  ...observed,
+                  signs: observed.signs.slice(0, 2),
+                  locations: observed.locations.slice(0, 1),
+                },
+                "en",
+              )
+            : undefined
+        }
+        state={result.state}
+        scenario={scenario}
+        contact={contact}
+        issue={issue}
+      />
       {result.sourceLookup === "unavailable" ? (
         <div className="notice us-mode-notice">
           <p role="status">
