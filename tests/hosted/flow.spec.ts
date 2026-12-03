@@ -227,3 +227,42 @@ test("the English US guide runs the California repair flow in the static demo", 
   await expect(originals.locator('a[href*="nysenate.gov"]')).toHaveCount(0);
   expect(requests).toEqual([]);
 });
+
+test("the static California repair demo discloses local processing and keeps the lighting guide on-device", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.method() !== "GET" ||
+      ["fetch", "xhr"].includes(request.resourceType())
+    )
+      requests.push(request.url());
+  });
+  await page.goto("/?lang=en&country=US&state=CA");
+  await page.getByRole("button", { name: "A light isn’t working" }).click();
+  await page
+    .getByRole("button", { name: "The light fixture needs inspection" })
+    .click();
+  await page.getByRole("button", { name: "I haven’t reported it" }).click();
+  await expect(
+    page.getByText(/This demo prepares your guide on this device/),
+  ).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /AI/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "한국어로 전환" }).click();
+  await expect(
+    page.getByText(/이 체험판은 기기에서 안내를 만들어요/),
+  ).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /AI/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "다음 행동 확인하기" }).click();
+  await expect(page.locator(".result-first p")).toContainText(
+    "등기구나 배선을 열지 마세요",
+  );
+  await expect(
+    page.getByRole("region", { name: "산호세 가격 참고" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "영문 수리 요청문 수정" }),
+  ).toHaveValue(/light fixture/);
+  expect(requests).toEqual([]);
+});

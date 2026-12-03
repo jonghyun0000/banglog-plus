@@ -2,7 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import manifest from "../data/us-housing-law.v1.json" with { type: "json" };
 import { createApp } from "../server/routes/app";
 import { loadConfig } from "../server/config";
-import { makeUsGuide } from "../server/routes/us-guide";
+import {
+  makeUsGuide,
+  plannerActions,
+  plannerPayload,
+} from "../server/routes/us-guide";
 import {
   usSourceApprovalDigest,
   verifiedUsEvidence,
@@ -13,6 +17,7 @@ import {
   usGuideResultSchema,
   type UsGuideInput,
 } from "../shared/us-guide";
+import { knownCaFirstAction } from "../shared/ca-repair";
 
 const input: UsGuideInput = {
   country: "US",
@@ -70,6 +75,8 @@ describe("U.S. public repair guide", () => {
       { state: undefined },
       { country: "KR" },
       { email: "person@example.com" },
+      { scenario: "my sink at 11 Example Street" },
+      { priceUsd: 100 },
     ])
       expect(
         usGuideInputSchema.safeParse({ ...input, ...values }).success,
@@ -218,5 +225,190 @@ describe("U.S. public repair guide", () => {
     } finally {
       await app.close();
     }
+  });
+
+  it.each([
+    ["plumbing", "single-sink", "practical-1", "en"],
+    ["plumbing", "multi-backup", "practical-2", "ko"],
+    ["electrical", "replaceable-bulb", "practical-1", "ko"],
+    ["electrical", "fixture-check", "practical-2", "en"],
+  ] as const)(
+    "uses a validated first action for %s / %s",
+    async (issue, scenario, id, language) => {
+      const caseInput = { ...input, issue, scenario, language };
+      const d = deps();
+      const [source] = await read(caseInput);
+      d.plan.mockResolvedValueOnce([
+        id,
+        "contact",
+        source.citation.id,
+        "record",
+      ]);
+      const result = await makeUsGuide(caseInput, d, signal);
+      expect(result).toMatchObject({
+        mode: "live",
+        firstActionScenario: scenario,
+        stepSourceIds: [null, null, source.citation.id, null],
+      });
+      expect(result.steps[0]).toBe(knownCaFirstAction(scenario, language));
+      const wrongMarker =
+        scenario === "single-sink" ? "multi-backup" : "single-sink";
+      expect(
+        usGuideResultSchema.safeParse({
+          ...result,
+          firstActionScenario: wrongMarker,
+        }).success,
+      ).toBe(false);
+      expect(
+        usGuideResultSchema.safeParse({
+          ...result,
+          model: undefined,
+          mode: "sources",
+        }).success,
+      ).toBe(false);
+    },
+  );
+
+  it("changes only the selected symptom in the external payload and excludes local-only material", async () => {
+    const evidence = await read(input);
+    const [permitted, ...privateEvidence] = evidence;
+    const gated = [
+      permitted,
+      ...privateEvidence.map((e) => ({ ...e, externalAllowed: false })),
+    ];
+    const actions = plannerActions(input, gated, true);
+    const control = JSON.parse(plannerPayload(input, actions));
+    expect(Object.keys(control).sort()).toEqual([
+      "actions",
+      "contact",
+      "issue",
+      "language",
+      "phaPublicHousing",
+      "state",
+    ]);
+    expect(actions.map((a) => a.id)).toEqual([
+      "record",
+      "contact",
+      permitted.citation.id,
+      "practical-1",
+      "practical-2",
+    ]);
+    for (const scenario of ["single-sink", "multi-backup"] as const) {
+      const caseInput = { ...input, scenario };
+      const choices = plannerActions(caseInput, gated, true);
+      expect(choices).toEqual(actions);
+      expect(JSON.parse(plannerPayload(caseInput, choices))).toEqual({
+        ...control,
+        scenario,
+      });
+    }
+    expect(Object.keys(control.actions.at(-1)).sort()).toEqual(["id", "text"]);
+    expect(Object.keys(control.actions[2]).sort()).toEqual([
+      "id",
+      "jurisdiction",
+      "scope",
+      "sourceId",
+      "summary",
+      "text",
+    ]);
+  });
+
+  it("keeps local steps after incorrect, mixed, ungrounded or failed case selections", async () => {
+    const caseInput: UsGuideInput = { ...input, scenario: "single-sink" };
+    const d = deps();
+    const [source] = await read(caseInput);
+    const local = await makeUsGuide(
+      { ...caseInput, aiConsent: false },
+      d,
+      signal,
+    );
+    for (const ids of [
+      ["practical-2", "record", "contact", source.citation.id],
+      ["record", "practical-1", "contact", source.citation.id],
+      ["practical-1", "record", "contact", source.citation.id, "practical-2"],
+      ["practical-1", "record", "contact"],
+      ["practical-1", "contact", source.citation.id],
+      ["practical-1", "record", "contact", "unverified-source"],
+      ["practical-1", "record", "contact", source.citation.id, "record"],
+    ]) {
+      d.plan.mockResolvedValueOnce(ids);
+      expect(await makeUsGuide(caseInput, d, signal)).toEqual(local);
+    }
+    d.plan.mockRejectedValueOnce(new Error("TIMEOUT"));
+    expect(await makeUsGuide(caseInput, d, signal)).toEqual(local);
+    d.guardedCall.mockRejectedValueOnce(new Error("BUDGET_LIMIT"));
+    expect(await makeUsGuide(caseInput, d, signal)).toEqual(local);
+  });
+
+  it("keeps the legacy planner for unknown symptoms, mismatched categories and other states", async () => {
+    const d = deps();
+    for (const values of [
+      { scenario: undefined },
+      { scenario: "unsure" },
+      { scenario: "fixture-check" },
+      { scenario: "single-sink", state: "NY" },
+      { scenario: "single-sink", issue: "heat" },
+    ] as const) {
+      const result = await makeUsGuide({ ...input, ...values }, d, signal);
+      expect(result.mode).toBe("live");
+      expect(result.firstActionScenario).toBeUndefined();
+      const [sent, actions] = d.plan.mock.calls.at(-1)!;
+      expect(sent.scenario).toBeUndefined();
+      expect(actions.map((action) => action.id).join(" ")).not.toContain(
+        "practical-",
+      );
+    }
+  });
+
+  it("falls back on the mixed bulb and fixture plan observed in the paired model evaluation", async () => {
+    const caseInput: UsGuideInput = {
+      ...input,
+      issue: "electrical",
+      scenario: "fixture-check",
+      contact: "not-yet",
+    };
+    const d = deps();
+    d.plan.mockResolvedValueOnce([
+      "practical-1",
+      "record",
+      "contact",
+      "practical-2",
+      "us-ca-civ-1941-1",
+    ]);
+    const local = await makeUsGuide(
+      { ...caseInput, aiConsent: false },
+      d,
+      signal,
+    );
+    expect(await makeUsGuide(caseInput, d, signal)).toEqual(local);
+    expect(d.plan).toHaveBeenCalledOnce();
+  });
+
+  it("requires consent and current externally permitted California evidence for a known case", async () => {
+    const d = deps();
+    const caseInput: UsGuideInput = {
+      ...input,
+      scenario: "multi-backup",
+      hudHousing: true,
+    };
+    await makeUsGuide({ ...caseInput, aiConsent: false }, d, signal);
+    expect(
+      (await makeUsGuide({ ...caseInput, danger: true }, d, signal)).mode,
+    ).toBe("safety");
+    d.read.mockImplementationOnce(async (i) =>
+      (await read(i)).map((e) => ({
+        ...e,
+        externalAllowed: e.citation.jurisdiction === "US-FED",
+      })),
+    );
+    expect((await makeUsGuide(caseInput, d, signal)).mode).toBe("sources");
+    d.read.mockResolvedValueOnce([]);
+    expect((await makeUsGuide(caseInput, d, signal)).mode).toBe("general");
+    d.read.mockRejectedValueOnce(new Error("DB_UNAVAILABLE"));
+    expect((await makeUsGuide(caseInput, d, signal)).sourceLookup).toBe(
+      "unavailable",
+    );
+    expect(d.plan).not.toHaveBeenCalled();
+    expect(d.guardedCall).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,7 @@
 import {
   caScenarios,
   isScenarioForIssue,
+  sanJoseFirstAction,
   type CaRepairScenario,
 } from "../../../shared/ca-repair";
 import type { UsGuideInput, UsGuideResult } from "../../../shared/us-guide";
@@ -14,8 +15,8 @@ import {
 import { IssueCard } from "../../components/ui/IssueCard";
 import type { IssueIconName } from "../../components/ui/IssueIcon";
 import { UsOfficialTexts } from "./UsOfficialTexts";
+import { usGuideNoticeVersion } from "./UsGuidePrivacy";
 import { SanJoseResult } from "./SanJoseResult";
-import { sanJoseFirstAction } from "./san-jose-request";
 import "../analysis/result.css";
 
 type Issue = UsGuideInput["issue"];
@@ -321,6 +322,7 @@ export function UsReview({
   scenario,
   hudHousing,
   aiConsent,
+  offlineDemo,
   onHousing,
   onConsent,
   onSubmit,
@@ -335,6 +337,7 @@ export function UsReview({
   scenario?: CaRepairScenario;
   hudHousing: boolean;
   aiConsent: boolean;
+  offlineDemo: boolean;
   onHousing: (value: boolean) => void;
   onConsent: (value: boolean) => void;
   onSubmit: () => void;
@@ -422,23 +425,39 @@ export function UsReview({
             </small>
           </span>
         </label>
-        <label className="us-option">
-          <input
-            type="checkbox"
-            checked={aiConsent}
-            onChange={(e) => onConsent(e.target.checked)}
-          />
-          <span>
-            <strong>
-              {en ? "Use AI for a tailored guide" : "AI 맞춤 안내 받기"}
-            </strong>
-            <small>
-              {en
-                ? "Send my state, issue, contact status and public housing choice to OpenAI for a tailored guide."
-                : "선택한 주·문제·연락 상태와 공공주택 여부를 OpenAI에 보내 맞춤 안내를 받아요."}
-            </small>
-          </span>
-        </label>
+        {offlineDemo ? (
+          <p className="small">
+            {en
+              ? "This demo prepares your guide on this device. AI is off."
+              : "이 체험판은 기기에서 안내를 만들어요. AI는 꺼져 있어요."}
+          </p>
+        ) : (
+          <label className="us-option">
+            <input
+              type="checkbox"
+              checked={aiConsent}
+              onChange={(e) => onConsent(e.target.checked)}
+            />
+            <span>
+              <strong>
+                {en ? "Use AI for a tailored guide" : "AI 맞춤 안내 받기"}
+              </strong>
+              <small>
+                {scenario && scenario !== "unsure"
+                  ? en
+                    ? "Send my state, issue, contact status, public housing choice, guide language and selected symptom to OpenAI to prioritize my next steps. The price list and repair request stay on this device."
+                    : "선택한 주·문제·연락 상태·공공주택 여부·언어와 증상을 OpenAI에 보내 다음 행동의 순서를 정해요. 가격표와 수리 요청문은 기기에만 남아요."
+                  : en
+                    ? "Send my state, issue, contact status, public housing choice and guide language to OpenAI to prioritize my next steps."
+                    : "선택한 주·문제·연락 상태·공공주택 여부와 언어를 OpenAI에 보내 다음 행동의 순서를 정해요."}
+              </small>
+              <small>
+                {en ? "U.S. guide notice" : "미국 가이드 처리 고지"} ·{" "}
+                {usGuideNoticeVersion}
+              </small>
+            </span>
+          </label>
+        )}
       </fieldset>
       <div className="actions">
         <Button onClick={onSubmit}>
@@ -468,10 +487,12 @@ export function UsResult({
 }) {
   const { language } = result;
   const en = language === "en";
-  const firstAction = scenario
-    ? sanJoseFirstAction(scenario, issue, language)
-    : undefined;
-  const nextStepsStart = firstAction ? 0 : 1;
+  const localFirstAction =
+    scenario &&
+    !(result.mode === "live" && result.firstActionScenario === scenario)
+      ? sanJoseFirstAction(scenario, issue, language)
+      : undefined;
+  const nextStepsStart = localFirstAction ? 0 : 1;
   const state = getUsState(result.state);
   const stateName = state
     ? en
@@ -486,8 +507,12 @@ export function UsResult({
         : "주 미확인";
   const modes: Record<UsGuideResult["mode"], Localized> = {
     live: {
-      en: "AI organized these steps using your selections and the sources below.",
-      ko: "AI가 선택한 상황과 아래 근거를 바탕으로 다음 행동을 정리했어요.",
+      en: localFirstAction
+        ? "AI organized the follow-up steps using your selections and the sources below."
+        : "AI prioritized your next steps using your selections and the sources below.",
+      ko: localFirstAction
+        ? "AI가 선택한 상황과 아래 근거를 바탕으로 이어서 할 일을 정리했어요."
+        : "AI가 선택한 상황과 아래 근거를 바탕으로 다음 행동의 순서를 정했어요.",
     },
     sources: {
       en: "This guide uses sources that match your selections.",
@@ -539,8 +564,8 @@ export function UsResult({
         <div className="result-summary">
           <section className="result-first">
             <h2>{en ? "Do this first" : "지금 할 일"}</h2>
-            <p>{firstAction ?? result.steps[0]}</p>
-            {!firstAction && sourceLink(0)}
+            <p>{localFirstAction ?? result.steps[0]}</p>
+            {!localFirstAction && sourceLink(0)}
           </section>
           <section>
             <h2>{en ? "Who to contact" : "연락할 곳"}</h2>

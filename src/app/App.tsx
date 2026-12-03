@@ -9,6 +9,7 @@ import { RestoredCase } from "../components/ui/RestoredCase";
 import { GuideFooter } from "../components/ui/GuideFooter";
 import { ServiceMenu } from "../components/ui/ServiceMenu";
 import { CountryPicker } from "../features/jurisdiction/CountryPicker";
+import { UsGuidePrivacy } from "../features/jurisdiction/UsGuidePrivacy";
 import {
   readResidence,
   saveResidence,
@@ -1155,6 +1156,7 @@ export default function App() {
               title="필요한 내용만 잠시 보관해요"
             />
             <div className="prose">
+              <UsGuidePrivacy language="ko" />
               <h2>수선 기록장은 이 기기에만 보관해요</h2>
               <p>
                 선택한 수선 기록과 사진·영상·문서는 별도 동의 후 이 브라우저에
