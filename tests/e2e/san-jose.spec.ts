@@ -1,9 +1,27 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { sanJosePrices } from "../../shared/san-jose-prices";
-import type { CaRepairScenario } from "../../shared/ca-repair";
+import {
+  sanJoseFirstAction,
+  type KnownCaRepairScenario,
+} from "../../shared/ca-repair";
+import {
+  basicUsGuide,
+  type UsCitation,
+  type UsGuideInput,
+  type UsGuideResult,
+} from "../../shared/us-guide";
 
 const california = "/?lang=en&country=US&state=CA";
+const citation: UsCitation = {
+  id: "fixture-ca",
+  version: "test",
+  title: "California source fixture",
+  url: "https://leginfo.legislature.ca.gov/",
+  scope: "California",
+  summary: "Test source for inspection records.",
+  jurisdiction: "US-CA",
+};
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: true });
 
@@ -18,7 +36,7 @@ async function start(page: Page, plumbing: boolean) {
 }
 
 const cases: {
-  scenario: CaRepairScenario;
+  scenario: KnownCaRepairScenario;
   plumbing: boolean;
   selection: string;
   message: RegExp;
@@ -72,10 +90,20 @@ for (const sample of cases) {
     await button(page, "Get my guide").click();
     const response = await lookup;
     expect(response.status()).toBe(200);
-    expect(response.request().postDataJSON()).toMatchObject({
+    const issue = sample.plumbing ? "plumbing" : "electrical";
+    expect(response.request().postDataJSON()).toEqual({
+      country: "US",
       state: "CA",
+      language: "en",
+      issue,
+      contact: "not-yet",
+      danger: false,
+      hudHousing: false,
       aiConsent: false,
     });
+    await expect(page.locator(".result-first p")).toHaveText(
+      sanJoseFirstAction(sample.scenario, issue, "en"),
+    );
     const prices = page.getByRole("region", {
       name: "San Jose price references",
     });
@@ -139,13 +167,167 @@ for (const sample of cases) {
   });
 }
 
+// The model selects from reviewed actions. A ranked first action must appear only
+// in the first slot; its matching local fallback would otherwise repeat it later.
+test("a consented California guide shows the ranked action once and preserves follow-up citations", async ({
+  page,
+}) => {
+  const sample = cases[0];
+  const first = sanJoseFirstAction(sample.scenario, "plumbing", "en");
+  const inputs: UsGuideInput[] = [];
+  await page.route("**/api/us/repair-guide", (route) => {
+    const input: UsGuideInput = route.request().postDataJSON();
+    inputs.push(input);
+    const basic = basicUsGuide(input);
+    const guide: UsGuideResult = {
+      ...basic,
+      mode: "live",
+      model: "test-model",
+      firstActionScenario: sample.scenario,
+      steps: [
+        first,
+        basic.steps[1],
+        "Keep the inspection record.",
+        basic.steps[0],
+      ],
+      stepSourceIds: [null, null, "fixture-ca", null],
+      citations: [citation],
+    };
+    return route.fulfill({ json: guide });
+  });
+
+  await start(page, true);
+  await button(page, sample.selection).click();
+  await button(page, "I’ve reported it").click();
+  const consent = page.getByRole("checkbox", { name: /OpenAI/ });
+  await expect(consent).toHaveAccessibleName(/selected symptom/);
+  await expect(consent).not.toBeChecked();
+  await consent.check();
+  await button(page, "Get my guide").click();
+
+  const firstCard = page.locator(".result-first");
+  await expect(firstCard.locator("p")).toHaveText(first);
+  await expect(firstCard.locator("p")).toBeInViewport();
+  await expect(firstCard.getByRole("link")).toHaveCount(0);
+  await expect(page.getByText(first, { exact: true })).toHaveCount(1);
+  const next = page.locator(".us-steps li");
+  await expect(next).toHaveCount(3);
+  await expect(next.nth(0)).toHaveText(/Keep the first request/);
+  const source = next.nth(1).getByRole("link", { name: "Source 1" });
+  await expect(source).toHaveAttribute("href", "#us-source-fixture-ca");
+  await expect(next.nth(2)).toHaveText(/Note which drains/);
+  await source.click();
+  await expect(page.locator("#us-source-fixture-ca")).toBeFocused();
+  await expect(page.getByText(/AI prioritized your next steps/)).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "San Jose price references" })
+      .getByRole("listitem"),
+  ).toHaveCount(sanJosePrices(sample.scenario).length);
+  await expect(
+    page.getByRole("textbox", { name: "Edit repair request" }),
+  ).toHaveValue(/following up[\s\S]*one sink/i);
+  expect(inputs).toEqual([
+    {
+      country: "US",
+      state: "CA",
+      language: "en",
+      issue: "plumbing",
+      contact: "reported",
+      danger: false,
+      hudHousing: false,
+      aiConsent: true,
+      scenario: sample.scenario,
+    },
+  ]);
+
+  // The mock still returns the old ranked scenario after the user changes it.
+  await button(page, "Edit my selections").click();
+  await button(page, "Change symptoms").click();
+  await button(page, cases[1].selection).click();
+  await expect(consent).not.toBeChecked();
+  await consent.check();
+  await button(page, "Get my guide").click();
+  await expect(firstCard.locator("p")).toHaveText(
+    sanJoseFirstAction("multi-backup", "plumbing", "en"),
+  );
+  await expect(button(page, "Retry source lookup")).toBeVisible();
+  await expect(page.getByText(first, { exact: true })).toHaveCount(0);
+  await expect(page.locator("#us-source-fixture-ca")).toHaveCount(0);
+  expect(inputs[1].scenario).toBe("multi-backup");
+});
+
+test("a lost response keeps the local action and retries without the symptom or AI consent", async ({
+  page,
+}) => {
+  const inputs: UsGuideInput[] = [];
+  await page.route("**/api/us/repair-guide", (route) => {
+    const input: UsGuideInput = route.request().postDataJSON();
+    inputs.push(input);
+    if (inputs.length === 1) return route.abort("connectionreset");
+    const basic = basicUsGuide(input);
+    return route.fulfill({
+      json: {
+        ...basic,
+        mode: "sources",
+        stepSourceIds: [null, "fixture-ca"],
+        citations: [citation],
+      },
+    });
+  });
+  await start(page, false);
+  await button(page, cases[3].selection).click();
+  await button(page, "I’ve reported it").click();
+  await page.getByRole("checkbox", { name: /OpenAI/ }).check();
+  await button(page, "Get my guide").click();
+  const first = sanJoseFirstAction("fixture-check", "electrical", "en");
+  const firstCard = page.locator(".result-first");
+  const prices = page.getByRole("region", {
+    name: "San Jose price references",
+  });
+  const draft = page.getByRole("textbox", { name: "Edit repair request" });
+  await expect(firstCard.locator("p")).toHaveText(first);
+  await expect(prices.getByRole("listitem")).toHaveCount(
+    sanJosePrices("fixture-check").length,
+  );
+  await expect(draft).toHaveValue(/light fixture/i);
+  await draft.fill("Private draft with my apartment number.");
+  await button(page, "Retry source lookup").click();
+  await expect(page.getByText(/This guide uses sources/)).toBeVisible();
+  await expect(firstCard.locator("p")).toHaveText(first);
+  await expect(firstCard.getByRole("link")).toHaveCount(0);
+  await expect(
+    page.locator(".us-steps li").nth(1).getByRole("link", { name: "Source 1" }),
+  ).toHaveAttribute("href", "#us-source-fixture-ca");
+  await expect(prices.getByRole("listitem")).toHaveCount(
+    sanJosePrices("fixture-check").length,
+  );
+  await expect(draft).toHaveValue("Private draft with my apartment number.");
+  const choices = {
+    country: "US",
+    state: "CA",
+    language: "en",
+    issue: "electrical",
+    contact: "reported",
+    danger: false,
+    hudHousing: false,
+  };
+  expect(inputs).toEqual([
+    { ...choices, aiConsent: true, scenario: "fixture-check" },
+    { ...choices, aiConsent: false },
+  ]);
+});
+
 test("changing a restored drain to uncertain drops earlier prices and facts", async ({
   page,
 }) => {
   await start(page, true);
   await button(page, cases[0].selection).click();
   await button(page, "I’ve reported it").click();
+  const consent = page.getByRole("checkbox", { name: /OpenAI/ });
+  await consent.check();
   await page.reload();
+  await expect(consent).not.toBeChecked();
   await expect(
     page.getByText(cases[0].selection, { exact: true }),
   ).toBeVisible();
@@ -153,7 +335,37 @@ test("changing a restored drain to uncertain drops earlier prices and facts", as
   await button(page, "I’m not sure").click();
   if (await button(page, "I’ve reported it").isVisible())
     await button(page, "I’ve reported it").click();
+  await expect(consent).not.toHaveAccessibleName(/selected symptom/);
+  await consent.check();
+  const request = page.waitForRequest("**/api/us/repair-guide");
+  await page.route("**/api/us/repair-guide", (route) => {
+    const basic = basicUsGuide(route.request().postDataJSON());
+    return route.fulfill({
+      json: {
+        ...basic,
+        mode: "live",
+        model: "test-model",
+        stepSourceIds: ["fixture-ca", null],
+        citations: [citation],
+      },
+    });
+  });
   await button(page, "Get my guide").click();
+  const input = (await request).postDataJSON();
+  expect(input.aiConsent).toBe(true);
+  expect(input).not.toHaveProperty("scenario");
+  await expect(page.locator(".result-first p")).toHaveText(
+    sanJoseFirstAction("unsure", "plumbing", "en"),
+  );
+  await expect(
+    page
+      .locator(".us-steps li")
+      .first()
+      .getByRole("link", { name: "Source 1" }),
+  ).toHaveAttribute("href", "#us-source-fixture-ca");
+  await expect(
+    page.getByText(/AI organized the follow-up steps/),
+  ).toBeVisible();
   const prices = page.getByRole("region", {
     name: "San Jose price references",
   });
@@ -186,6 +398,9 @@ test("Korean California guidance includes a follow-up request in English", async
   await button(page, "전구가 고장났어요").click();
   await button(page, "등기구 점검이 필요해요").click();
   await button(page, "이미 알렸어요").click();
+  await expect(
+    page.getByRole("checkbox", { name: /OpenAI/ }),
+  ).toHaveAccessibleName(/증상을 OpenAI/);
   await button(page, "다음 행동 확인하기").click();
   await expect(
     page.getByRole("region", { name: "산호세 가격 참고" }),

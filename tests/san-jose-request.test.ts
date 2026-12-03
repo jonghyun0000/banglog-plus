@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { CaRepairScenario } from "../shared/ca-repair";
+import { sanJoseFirstAction, type CaRepairScenario } from "../shared/ca-repair";
 import type { UsGuideInput } from "../shared/us-guide";
-import {
-  sanJoseFirstAction,
-  sanJoseRepairRequest,
-} from "../src/features/jurisdiction/san-jose-request";
+import { sanJoseRepairRequest } from "../src/features/jurisdiction/san-jose-request";
 
 const cases: [CaRepairScenario, UsGuideInput["issue"], RegExp, RegExp][] = [
   ["single-sink", "plumbing", /one sink/, /more than one|main line/],

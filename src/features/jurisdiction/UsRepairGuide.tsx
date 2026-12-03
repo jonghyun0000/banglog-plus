@@ -1,6 +1,7 @@
 import { clearCase, readUsCase, storeCase } from "../../app/case-draft";
 import {
   isCaRepairIssue,
+  isScenarioForIssue,
   type CaRepairScenario,
 } from "../../../shared/ca-repair";
 import { RestoredCase } from "../../components/ui/RestoredCase";
@@ -30,6 +31,10 @@ import {
   UsSafety,
 } from "./UsGuideViews";
 import type { Residence, UsState } from "./residence";
+
+const offlineDemo =
+  import.meta.env.MODE === "hosted" &&
+  import.meta.env.VITE_CONNECTED_MODE !== "true";
 
 type Step =
   "home" | "issue" | "scenario" | "contact" | "review" | "loading" | "result";
@@ -256,6 +261,8 @@ export function UsRepairGuide({
       : step === "review";
     if (!allowed || !state || !issue || !contact || danger || request.current)
       return;
+    // A response may have been lost after the first model call reached the server.
+    const useAi = aiConsent && !retrySourcesOnly && !offlineDemo;
     const input: UsGuideInput = {
       country: "US",
       state,
@@ -264,19 +271,24 @@ export function UsRepairGuide({
       contact,
       danger,
       hudHousing,
-      // A response may have been lost after the first model call reached the server.
-      aiConsent: retrySourcesOnly ? false : aiConsent,
+      aiConsent: useAi,
     };
+    if (
+      useAi &&
+      hasScenarioQuestion &&
+      scenario &&
+      scenario !== "unsure" &&
+      isScenarioForIssue(issue, scenario)
+    ) {
+      input.scenario = scenario;
+    }
     const controller = new AbortController();
     request.current = controller;
     navigate("loading", retrySourcesOnly);
     let guide = basicUsGuide(input);
     const timeout = window.setTimeout(() => controller.abort(), 40_000);
     try {
-      if (!(
-        import.meta.env.MODE === "hosted" &&
-        import.meta.env.VITE_CONNECTED_MODE !== "true"
-      )) {
+      if (!offlineDemo) {
         const response = await fetch(
           (import.meta.env.VITE_API_BASE_URL ?? "") + "/api/us/repair-guide",
           {
@@ -293,7 +305,10 @@ export function UsRepairGuide({
         if (
           candidate.country === input.country &&
           candidate.state === input.state &&
-          candidate.language === input.language
+          candidate.language === input.language &&
+          (candidate.mode !== "live" || input.aiConsent) &&
+          (!candidate.firstActionScenario ||
+            candidate.firstActionScenario === input.scenario)
         ) {
           guide = candidate;
         } else {
@@ -520,6 +535,7 @@ export function UsRepairGuide({
                 scenario={hasScenarioQuestion ? scenario : undefined}
                 hudHousing={hudHousing}
                 aiConsent={aiConsent}
+                offlineDemo={offlineDemo}
                 onEditState={() => navigate("home", false, "edit-state")}
                 onEditIssue={() => navigate("issue")}
                 onEditContact={() => navigate("contact")}
@@ -561,23 +577,29 @@ export function UsRepairGuide({
                 </Button>
               </div>
             )}
-            {step === "result" && result && issue && contact && (
-              <>
-                <UsResult
-                  result={result}
-                  issue={issue}
-                  contact={contact}
-                  hudHousing={hudHousing}
-                  scenario={
-                    hasScenarioQuestion && result.mode !== "safety"
-                      ? scenario
-                      : undefined
-                  }
-                  onRetrySources={() => void submit(true)}
-                  onEdit={() => navigate("review")}
-                />
-                <div className="us-safety-slot">{safety}</div>
-              </>
+            {(step === "result" ||
+              (step === "loading" && result?.sourceLookup === "unavailable")) &&
+              result &&
+              issue &&
+              contact && (
+                <div hidden={step !== "result"}>
+                  <UsResult
+                    result={result}
+                    issue={issue}
+                    contact={contact}
+                    hudHousing={hudHousing}
+                    scenario={
+                      hasScenarioQuestion && result.mode !== "safety"
+                        ? scenario
+                        : undefined
+                    }
+                    onRetrySources={() => void submit(true)}
+                    onEdit={() => navigate("review")}
+                  />
+                </div>
+              )}
+            {step === "result" && (
+              <div className="us-safety-slot">{safety}</div>
             )}
           </>
         )}

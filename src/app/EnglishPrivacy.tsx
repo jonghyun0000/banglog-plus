@@ -1,6 +1,9 @@
+import { UsGuidePrivacy } from "../features/jurisdiction/UsGuidePrivacy";
+
 export function EnglishPrivacy() {
   return (
     <div className="prose">
+      <UsGuidePrivacy language="en" />
       <h2>Analysis and deletion</h2>
       <p>
         You can start without an account. The live service sends your selected
@@ -47,7 +50,7 @@ export function EnglishPrivacy() {
       </p>
       <p>
         Leave out addresses, phone numbers, IDs, bank account details and full
-        lease documents. This service gives general guidance for rentals in
+        lease documents. The Korean guide gives general guidance for rentals in
         Korea. Individual cases may need professional advice.
       </p>
     </div>

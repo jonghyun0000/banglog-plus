@@ -4,6 +4,12 @@ import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import {
+  isCaRepairIssue,
+  knownCaFirstAction,
+  knownScenariosForIssue,
+  type KnownCaRepairScenario,
+} from "../../shared/ca-repair.js";
+import {
   basicUsGuide,
   usGuideInputSchema,
   usGuideResultSchema,
@@ -17,12 +23,13 @@ import { Operations } from "../operations.js";
 import type { PostgresRepository } from "../repositories/postgres.js";
 import { readUsSources, type UsEvidence } from "../sources/us-housing.js";
 
-interface Action {
+export interface Action {
   id: string;
   text: string;
   source: UsCitation | null;
+  scenario?: KnownCaRepairScenario;
 }
-const planSchema = z
+export const planSchema = z
   .object({ actions: z.array(z.string()).min(3).max(6) })
   .strict();
 type Planner = (
@@ -30,15 +37,35 @@ type Planner = (
   actions: Action[],
   signal: AbortSignal,
 ) => Promise<string[]>;
-const instructions =
+const baseInstructions =
   "Prioritize useful next steps for a tenant in the stated US jurisdiction and housing type. Pick only the supplied action IDs. Include both record and contact and at least one relevant source-based action. Preserve each action once. Do not decide liability, invent laws or financial remedies. Return the most useful action first.";
-function plannerPayload(input: UsGuideInput, actions: Action[]) {
+export const plannerInstructions =
+  baseInstructions +
+  " When practical actions are available, use the tenant's reported symptoms to select a suitable first action. Omit actions that assume unreported details.";
+
+function selectedScenario(input: UsGuideInput) {
+  if (
+    !input.aiConsent ||
+    input.danger ||
+    !isCaRepairIssue(input.state, input.issue)
+  )
+    return undefined;
+  return knownScenariosForIssue(input.issue).find(
+    (choice) => choice === input.scenario,
+  );
+}
+
+export function plannerPayload(input: UsGuideInput, actions: Action[]) {
+  const scenario = selectedScenario(input);
   return JSON.stringify({
     state: input.state,
     issue: input.issue,
     contact: input.contact,
     phaPublicHousing: input.hudHousing === true,
     language: input.language,
+    ...(scenario && actions.some((a) => a.scenario === scenario)
+      ? { scenario }
+      : {}),
     actions: actions.map(({ id, text, source }) => ({
       id,
       text,
@@ -53,6 +80,11 @@ function plannerPayload(input: UsGuideInput, actions: Action[]) {
     })),
   });
 }
+function instructionsFor(actions: Action[]) {
+  return actions.some((a) => a.scenario)
+    ? plannerInstructions
+    : baseInstructions;
+}
 function createPlanner(config: Config): Planner {
   const client = new OpenAI({
     apiKey: config.OPENAI_API_KEY,
@@ -63,7 +95,7 @@ function createPlanner(config: Config): Planner {
     const response = await client.responses.parse(
       {
         model: config.OPENAI_MODEL,
-        instructions,
+        instructions: instructionsFor(actions),
         input: plannerPayload(input, actions),
         max_output_tokens: Math.min(600, config.MAX_OUTPUT_TOKENS),
         store: false,
@@ -97,6 +129,62 @@ function legalAction(source: UsEvidence, en: boolean): Action {
     source: source.citation,
   };
 }
+function guideActions(input: UsGuideInput, evidence: UsEvidence[]): Action[] {
+  const neutral = basicUsGuide(input).steps.map((text, i) => ({
+    id: i === 0 ? "record" : "contact",
+    text,
+    source: null,
+  }));
+  return [
+    ...neutral,
+    ...evidence.map((source) => legalAction(source, input.language === "en")),
+  ];
+}
+export function plannerActions(
+  input: UsGuideInput,
+  evidence: UsEvidence[],
+  withCaseChoices: boolean,
+): Action[] {
+  const permitted = evidence.filter((source) => source.externalAllowed);
+  const actions = guideActions(input, permitted);
+  if (
+    withCaseChoices &&
+    input.aiConsent &&
+    !input.danger &&
+    isCaRepairIssue(input.state, input.issue) &&
+    permitted.some((source) => source.citation.jurisdiction === "US-CA")
+  ) {
+    knownScenariosForIssue(input.issue).forEach((scenario, index) => {
+      actions.push({
+        id: `practical-${index + 1}`,
+        text: knownCaFirstAction(scenario, input.language),
+        source: null,
+        scenario,
+      });
+    });
+  }
+  return actions;
+}
+export function validPlannerSelection(
+  ids: string[],
+  actions: Action[],
+  expectedScenario?: KnownCaRepairScenario,
+) {
+  const byId = new Map(actions.map((action) => [action.id, action]));
+  return (
+    planSchema.safeParse({ actions: ids }).success &&
+    new Set(ids).size === ids.length &&
+    ids.includes("record") &&
+    ids.includes("contact") &&
+    ids.every((id) => byId.has(id)) &&
+    ids.some((id) => byId.get(id)?.source) &&
+    (!expectedScenario || byId.get(ids[0])?.scenario === expectedScenario) &&
+    ids.every(
+      (id) =>
+        !byId.get(id)?.scenario || byId.get(id)?.scenario === expectedScenario,
+    )
+  );
+}
 interface GuideDependencies {
   read(input: UsGuideInput): Promise<UsEvidence[]>;
   plan?: Planner;
@@ -123,6 +211,9 @@ function compose(
       action.source ? [action.source] : [],
     ),
     ...(model ? { model } : {}),
+    ...(model && actions[0].scenario
+      ? { firstActionScenario: actions[0].scenario }
+      : {}),
   });
 }
 export async function makeUsGuide(
@@ -135,48 +226,36 @@ export async function makeUsGuide(
   const evidence = await deps.read(input).catch(() => null);
   if (!evidence) return { ...basic, sourceLookup: "unavailable" };
   if (!evidence.length) return basic;
-  const neutral: Action[] = basic.steps.map((text, i) => ({
-    id: i === 0 ? "record" : "contact",
-    text,
-    source: null,
-  }));
-  const localActions = [
-    ...neutral,
-    ...evidence.map((source) => legalAction(source, input.language === "en")),
-  ];
-  const local = compose(input, localActions);
-  const permitted = evidence.filter((source) => source.externalAllowed);
+  const local = compose(input, guideActions(input, evidence));
   if (
     !input.aiConsent ||
-    !permitted.length ||
     !deps.plan ||
     !deps.guardedCall ||
     !deps.model ||
     signal.aborted
   )
     return local;
-  const allowed = [
-    ...neutral,
-    ...permitted.map((source) => legalAction(source, input.language === "en")),
-  ];
+  const scenario = selectedScenario(input);
+  const allowed = plannerActions(input, evidence, Boolean(scenario));
+  if (
+    !allowed.some((action) => action.source) ||
+    (scenario && !allowed.some((action) => action.scenario === scenario))
+  )
+    return local;
+  const planInput = { ...input, scenario };
   const tokens =
-    Buffer.byteLength(instructions + plannerPayload(input, allowed), "utf8") +
+    Buffer.byteLength(
+      instructionsFor(allowed) + plannerPayload(planInput, allowed),
+      "utf8",
+    ) +
     512 +
     (deps.maxOutput ?? 600);
   try {
     const ids = await deps.guardedCall(tokens, () =>
-      deps.plan!(input, allowed, signal),
+      deps.plan!(planInput, allowed, signal),
     );
     const byId = new Map(allowed.map((action) => [action.id, action]));
-    if (
-      ids.length < 3 ||
-      ids.length > allowed.length ||
-      new Set(ids).size !== ids.length ||
-      !ids.includes("record") ||
-      !ids.includes("contact") ||
-      ids.some((id) => !byId.has(id)) ||
-      signal.aborted
-    )
+    if (!validPlannerSelection(ids, allowed, scenario) || signal.aborted)
       return local;
     return compose(
       input,

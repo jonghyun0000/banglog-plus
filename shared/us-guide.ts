@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  caScenarios,
+  knownCaScenarios,
+  knownCaFirstAction,
+} from "./ca-repair.js";
 import { getUsState } from "./us-states.js";
 
 const stateCode = z
@@ -26,6 +31,7 @@ export const usGuideInputSchema = z
     danger: z.boolean(),
     hudHousing: z.boolean().optional(),
     aiConsent: z.boolean(),
+    scenario: z.enum(caScenarios).optional(),
   })
   .strict();
 export type UsGuideInput = z.infer<typeof usGuideInputSchema>;
@@ -52,6 +58,7 @@ export const usGuideResultSchema = z
     stepSourceIds: z.array(z.string().nullable()).min(1).max(8),
     citations: z.array(usCitationSchema).max(6),
     model: z.string().optional(),
+    firstActionScenario: z.enum(knownCaScenarios).optional(),
   })
   .strict()
   .superRefine((r, ctx) => {
@@ -67,7 +74,12 @@ export const usGuideResultSchema = z
       ) ||
       ["sources", "live"].includes(r.mode) !== hasSources ||
       (r.sourceLookup === "unavailable" && r.mode !== "general") ||
-      (r.mode === "live") !== Boolean(r.model)
+      (r.mode === "live") !== Boolean(r.model) ||
+      (r.firstActionScenario !== undefined &&
+        (r.mode !== "live" ||
+          r.state !== "CA" ||
+          r.stepSourceIds[0] !== null ||
+          r.steps[0] !== knownCaFirstAction(r.firstActionScenario, r.language)))
     )
       ctx.addIssue({
         code: "custom",
