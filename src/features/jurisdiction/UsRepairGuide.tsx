@@ -1,4 +1,8 @@
 import { clearCase, readUsCase, storeCase } from "../../app/case-draft";
+import {
+  isCaRepairIssue,
+  type CaRepairScenario,
+} from "../../../shared/ca-repair";
 import { RestoredCase } from "../../components/ui/RestoredCase";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -20,13 +24,15 @@ import { CountryPicker } from "./CountryPicker";
 import {
   UsContactQuestion,
   UsIssuePicker,
+  UsScenarioQuestion,
   UsResult,
   UsReview,
   UsSafety,
 } from "./UsGuideViews";
 import type { Residence, UsState } from "./residence";
 
-type Step = "home" | "issue" | "contact" | "review" | "loading" | "result";
+type Step =
+  "home" | "issue" | "scenario" | "contact" | "review" | "loading" | "result";
 
 export function UsRepairGuide({
   state,
@@ -48,7 +54,7 @@ export function UsRepairGuide({
     const saved = entry?.usStep;
     const page: Step = !draft
       ? "home"
-      : ["home", "issue", "contact", "review"].includes(saved)
+      : ["home", "issue", "scenario", "contact", "review"].includes(saved)
         ? saved
         : "review";
     return {
@@ -65,6 +71,10 @@ export function UsRepairGuide({
   const [contact, setContact] = useState<UsGuideInput["contact"] | "">(
     resume.draft?.contact ?? "",
   );
+  const [scenario, setScenario] = useState<CaRepairScenario | undefined>(
+    resume.draft?.scenario,
+  );
+  const hasScenarioQuestion = isCaRepairIssue(state, issue);
   const [danger, setDanger] = useState(resume.draft?.danger ?? false);
   const [hudHousing, setHudHousing] = useState(
     resume.draft?.hudHousing ?? false,
@@ -78,11 +88,12 @@ export function UsRepairGuide({
         state,
         issue,
         contact,
+        scenario,
         hudHousing,
         danger,
       });
     }
-  }, [state, page, issue, contact, hudHousing, danger]);
+  }, [state, page, issue, contact, scenario, hudHousing, danger]);
   const request = useRef<AbortController | null>(null);
   const main = useRef<HTMLElement>(null);
   const statePicker = useRef<HTMLSelectElement>(null);
@@ -101,6 +112,13 @@ export function UsRepairGuide({
   let step = page;
   if (!state) step = "home";
   else if (step !== "home" && !issue) step = "issue";
+  else if (
+    ["contact", "review", "loading", "result"].includes(step) &&
+    hasScenarioQuestion &&
+    !scenario
+  )
+    step = "scenario";
+  else if (step === "scenario" && !hasScenarioQuestion) step = "contact";
   else if (["review", "loading", "result"].includes(step) && !contact)
     step = "contact";
   else if (
@@ -143,6 +161,7 @@ export function UsRepairGuide({
         event.state?.usFlow === flowId.current ? event.state.usStep : "home";
       switch (target) {
         case "issue":
+        case "scenario":
         case "contact":
         case "review":
         case "result":
@@ -181,9 +200,18 @@ export function UsRepairGuide({
     if (issue !== next) {
       changeDetails();
       setContact("");
+      setScenario(undefined);
       setIssue(next);
     }
-    navigate("contact");
+    navigate(isCaRepairIssue(state, next) ? "scenario" : "contact");
+  }
+  function selectScenario(next: CaRepairScenario) {
+    if (danger) return;
+    if (scenario !== next) {
+      changeDetails();
+      setScenario(next);
+    }
+    navigate(contact ? "review" : "contact");
   }
   function start(light = false) {
     if (danger) return;
@@ -202,9 +230,16 @@ export function UsRepairGuide({
     setRestored(false);
     changeDetails();
     setHudHousing(false);
+    setScenario(undefined);
     setContact("");
     setIssue(light ? "electrical" : "");
-    navigate(light ? "contact" : "issue");
+    navigate(
+      light
+        ? isCaRepairIssue(state, "electrical")
+          ? "scenario"
+          : "contact"
+        : "issue",
+    );
   }
   function selectContact(next: UsGuideInput["contact"]) {
     if (danger) return;
@@ -348,6 +383,7 @@ export function UsRepairGuide({
                   onChange={(event) => {
                     changeDetails();
                     setHudHousing(false);
+                    setScenario(undefined);
                     onState(event.target.value);
                   }}
                 >
@@ -391,7 +427,11 @@ export function UsRepairGuide({
             </button>
             <p className="flow-indicator">
               <span
-                className={["issue", "contact"].includes(step) ? "current" : ""}
+                className={
+                  ["issue", "scenario", "contact"].includes(step)
+                    ? "current"
+                    : ""
+                }
               >
                 {text("상황 확인", "Situation")}
               </span>
@@ -412,7 +452,7 @@ export function UsRepairGuide({
         )}
         {restored &&
           !danger &&
-          ["issue", "contact", "review"].includes(step) && (
+          ["issue", "scenario", "contact", "review"].includes(step) && (
             <RestoredCase
               discard={() => {
                 clearCase("us");
@@ -420,6 +460,7 @@ export function UsRepairGuide({
                 changeDetails();
                 setIssue("");
                 setContact("");
+                setScenario(undefined);
                 setHudHousing(false);
                 setRestored(false);
                 window.history.replaceState({ screen: "home", step: 0 }, "");
@@ -447,7 +488,7 @@ export function UsRepairGuide({
           <>
             {step === "issue" && (
               <>
-                <UsIssuePicker onPick={chooseIssue} />
+                <UsIssuePicker adaptive={state === "CA"} onPick={chooseIssue} />
                 <p className="small">
                   {text(
                     "이 탭에서 선택한 답변을 최대 24시간 이어 쓸 수 있어요.",
@@ -456,10 +497,18 @@ export function UsRepairGuide({
                 </p>
               </>
             )}
+            {step === "scenario" && issue && (
+              <UsScenarioQuestion
+                issue={issue}
+                scenario={scenario}
+                onPick={selectScenario}
+              />
+            )}
             {step === "contact" && issue && (
               <UsContactQuestion
                 issue={issue}
                 contact={contact}
+                hasScenario={hasScenarioQuestion}
                 onPick={selectContact}
               />
             )}
@@ -468,11 +517,13 @@ export function UsRepairGuide({
                 stateName={stateName}
                 issue={issue}
                 contact={contact}
+                scenario={hasScenarioQuestion ? scenario : undefined}
                 hudHousing={hudHousing}
                 aiConsent={aiConsent}
                 onEditState={() => navigate("home", false, "edit-state")}
                 onEditIssue={() => navigate("issue")}
                 onEditContact={() => navigate("contact")}
+                onEditScenario={() => navigate("scenario")}
                 onHousing={(value) => {
                   changeDetails();
                   setHudHousing(value);
@@ -517,6 +568,11 @@ export function UsRepairGuide({
                   issue={issue}
                   contact={contact}
                   hudHousing={hudHousing}
+                  scenario={
+                    hasScenarioQuestion && result.mode !== "safety"
+                      ? scenario
+                      : undefined
+                  }
                   onRetrySources={() => void submit(true)}
                   onEdit={() => navigate("review")}
                 />

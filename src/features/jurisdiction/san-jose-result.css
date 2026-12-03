@@ -1,0 +1,67 @@
+.sj-prices,
+.sj-request {
+  overflow-wrap: anywhere;
+}
+.sj-prices ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.sj-prices li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sj-price-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 12px;
+}
+.sj-price-line h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.sj-price-line strong {
+  color: #1748b0;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.sj-prices li p,
+.sj-prices .sj-prices-note {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+}
+.sj-price-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.sj-price-source a {
+  display: inline-block;
+  padding-block: 5px;
+}
+.sj-prices .sj-prices-note {
+  color: var(--muted);
+}
+.sj-request textarea {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 12px;
+  border: 1px solid #aab6c5;
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 1rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+.sj-request .small {
+  margin: 0;
+}
+.sj-request .small:not(:empty) {
+  margin-top: 8px;
+}

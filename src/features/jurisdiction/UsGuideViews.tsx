@@ -1,3 +1,8 @@
+import {
+  caScenarios,
+  isScenarioForIssue,
+  type CaRepairScenario,
+} from "../../../shared/ca-repair";
 import type { UsGuideInput, UsGuideResult } from "../../../shared/us-guide";
 import { getUsState } from "../../../shared/us-states";
 import { useLanguage, type Language } from "../../app/language";
@@ -9,11 +14,32 @@ import {
 import { IssueCard } from "../../components/ui/IssueCard";
 import type { IssueIconName } from "../../components/ui/IssueIcon";
 import { UsOfficialTexts } from "./UsOfficialTexts";
+import { SanJoseResult } from "./SanJoseResult";
+import { sanJoseFirstAction } from "./san-jose-request";
 import "../analysis/result.css";
 
 type Issue = UsGuideInput["issue"];
 type Contact = UsGuideInput["contact"];
 type Localized = Record<Language, string>;
+const scenarios: Record<CaRepairScenario, Localized> = {
+  "single-sink": {
+    en: "Only one sink is clogged or draining slowly",
+    ko: "세면대 한 곳만 막혔거나 물이 천천히 내려가요",
+  },
+  "multi-backup": {
+    en: "Water is backing up in multiple drains",
+    ko: "여러 배수구에서 물이 역류해요",
+  },
+  "replaceable-bulb": {
+    en: "One replaceable bulb is out",
+    ko: "교체할 수 있는 전구 한 개가 안 켜져요",
+  },
+  "fixture-check": {
+    en: "The light fixture needs inspection",
+    ko: "등기구 점검이 필요해요",
+  },
+  unsure: { en: "I’m not sure", ko: "잘 모르겠어요" },
+};
 const issueCards: ReadonlyArray<{
   issue: Issue;
   icon: IssueIconName;
@@ -105,13 +131,27 @@ function issueName(issue: Issue, language: Language) {
   return issueCards.find((card) => card.issue === issue)?.name[language];
 }
 
-export function UsIssuePicker({ onPick }: { onPick: (issue: Issue) => void }) {
+export function UsIssuePicker({
+  adaptive,
+  onPick,
+}: {
+  adaptive: boolean;
+  onPick: (issue: Issue) => void;
+}) {
   const { language } = useLanguage();
   const en = language === "en";
   return (
     <section className="us-question">
       <SectionTitle
-        eyebrow={en ? "1 / 3 · Issue" : "1 / 3 · 문제 유형"}
+        eyebrow={
+          adaptive
+            ? en
+              ? "Step 1 · Issue"
+              : "1단계 · 문제 유형"
+            : en
+              ? "1 / 3 · Issue"
+              : "1 / 3 · 문제 유형"
+        }
         title={en ? "What happened?" : "어떤 문제가 생겼나요?"}
       >
         <p>
@@ -135,13 +175,65 @@ export function UsIssuePicker({ onPick }: { onPick: (issue: Issue) => void }) {
   );
 }
 
+export function UsScenarioQuestion({
+  issue,
+  scenario,
+  onPick,
+}: {
+  issue: Issue;
+  scenario?: CaRepairScenario;
+  onPick: (scenario: CaRepairScenario) => void;
+}) {
+  const { language } = useLanguage();
+  const en = language === "en";
+  return (
+    <section className="us-question">
+      <div className="question-context">
+        <span>{issueName(issue, language)}</span>
+        <span>{en ? "2 / 4 · Symptoms" : "2 / 4 · 증상"}</span>
+      </div>
+      <progress
+        className="us-progress"
+        max={4}
+        value={2}
+        aria-label={en ? "Guide progress" : "안내 진행률"}
+      />
+      <SectionTitle
+        title={
+          issue === "plumbing"
+            ? en
+              ? "Which drains are affected?"
+              : "어디에서 배수 문제가 생겼나요?"
+            : en
+              ? "What lighting problem do you see?"
+              : "어떤 조명 문제가 보이나요?"
+        }
+      />
+      <div className="choices">
+        {caScenarios
+          .filter((value) => isScenarioForIssue(issue, value))
+          .map((value) => (
+            <ChoiceButton
+              key={value}
+              label={scenarios[value][language]}
+              selected={value === scenario}
+              onClick={() => onPick(value)}
+            />
+          ))}
+      </div>
+    </section>
+  );
+}
+
 export function UsContactQuestion({
   issue,
   contact,
+  hasScenario,
   onPick,
 }: {
   issue: Issue;
   contact: Contact | "";
+  hasScenario: boolean;
   onPick: (contact: Contact) => void;
 }) {
   const { language } = useLanguage();
@@ -150,12 +242,14 @@ export function UsContactQuestion({
     <section className="us-question">
       <div className="question-context">
         <span>{issueName(issue, language)}</span>
-        <span>{en ? "2 / 3 · Contact" : "2 / 3 · 연락"}</span>
+        <span>
+          {hasScenario ? "3 / 4" : "2 / 3"} · {en ? "Contact" : "연락"}
+        </span>
       </div>
       <progress
         className="us-progress"
-        max={3}
-        value={2}
+        max={hasScenario ? 4 : 3}
+        value={hasScenario ? 3 : 2}
         aria-label={en ? "Guide progress" : "안내 진행률"}
       />
       <SectionTitle
@@ -224,6 +318,7 @@ export function UsReview({
   stateName,
   issue,
   contact,
+  scenario,
   hudHousing,
   aiConsent,
   onHousing,
@@ -232,10 +327,12 @@ export function UsReview({
   onEditState,
   onEditIssue,
   onEditContact,
+  onEditScenario,
 }: {
   stateName: string;
   issue: Issue;
   contact: Contact;
+  scenario?: CaRepairScenario;
   hudHousing: boolean;
   aiConsent: boolean;
   onHousing: (value: boolean) => void;
@@ -244,6 +341,7 @@ export function UsReview({
   onEditState?: () => void;
   onEditIssue: () => void;
   onEditContact: () => void;
+  onEditScenario: () => void;
 }) {
   const { language } = useLanguage();
   const en = language === "en";
@@ -260,6 +358,16 @@ export function UsReview({
       action: onEditIssue,
       edit: en ? "Change issue" : "문제 유형 변경",
     },
+    ...(scenario
+      ? [
+          {
+            label: en ? "Symptoms" : "증상",
+            value: scenarios[scenario][language],
+            action: onEditScenario,
+            edit: en ? "Change symptoms" : "증상 변경",
+          },
+        ]
+      : []),
     {
       label: en ? "Contact status" : "연락 상태",
       value: contacts[contact][language],
@@ -270,7 +378,7 @@ export function UsReview({
   return (
     <section className="us-review">
       <SectionTitle
-        eyebrow={en ? "3 / 3 · Review" : "3 / 3 · 내용 검토"}
+        eyebrow={`${scenario ? "4 / 4" : "3 / 3"} · ${en ? "Review" : "내용 검토"}`}
         title={en ? "Review your answers" : "입력한 내용 확인하기"}
       />
       <dl className="review-list">
@@ -348,6 +456,7 @@ export function UsResult({
   hudHousing,
   onEdit,
   onRetrySources,
+  scenario,
 }: {
   result: UsGuideResult;
   issue: Issue;
@@ -355,9 +464,14 @@ export function UsResult({
   hudHousing: boolean;
   onEdit: () => void;
   onRetrySources: () => void;
+  scenario?: CaRepairScenario;
 }) {
   const { language } = result;
   const en = language === "en";
+  const firstAction = scenario
+    ? sanJoseFirstAction(scenario, issue, language)
+    : undefined;
+  const nextStepsStart = firstAction ? 0 : 1;
   const state = getUsState(result.state);
   const stateName = state
     ? en
@@ -416,13 +530,17 @@ export function UsResult({
           <h1 tabIndex={-1} id="us-result-title">
             {en ? "Your next steps" : "다음에 할 일"}
           </h1>
-          <p className="result-symptom">{issueName(issue, language)}</p>
+          <p className="result-symptom">
+            {scenario && scenario !== "unsure"
+              ? scenarios[scenario][language]
+              : issueName(issue, language)}
+          </p>
         </header>
         <div className="result-summary">
           <section className="result-first">
             <h2>{en ? "Do this first" : "지금 할 일"}</h2>
-            <p>{result.steps[0]}</p>
-            {sourceLink(0)}
+            <p>{firstAction ?? result.steps[0]}</p>
+            {!firstAction && sourceLink(0)}
           </section>
           <section>
             <h2>{en ? "Who to contact" : "연락할 곳"}</h2>
@@ -446,6 +564,9 @@ export function UsResult({
           </section>
         </div>
       </section>
+      {scenario && (
+        <SanJoseResult scenario={scenario} contact={contact} issue={issue} />
+      )}
       {result.sourceLookup === "unavailable" ? (
         <div className="notice us-mode-notice">
           <p role="status">
@@ -460,13 +581,13 @@ export function UsResult({
       ) : (
         <p className="notice us-mode-notice">{modes[result.mode][language]}</p>
       )}
-      {result.steps.length > 1 && (
+      {result.steps.length > nextStepsStart && (
         <section className="result-card us-result-card">
           <h2>{en ? "What to do next" : "이어서 할 일"}</h2>
           <ol className="us-steps" start={2}>
-            {result.steps.slice(1).map((step, index) => (
+            {result.steps.slice(nextStepsStart).map((step, index) => (
               <li key={index}>
-                {step} {sourceLink(index + 1)}
+                {step} {sourceLink(index + nextStepsStart)}
               </li>
             ))}
           </ol>
