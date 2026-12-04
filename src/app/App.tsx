@@ -84,6 +84,11 @@ type Screen =
   | "references";
 const analysisConnectionError =
   "입력한 내용은 이 화면에 남아 있어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
+// A tab opened before a notice update keeps sending the old consent version,
+// so retrying here cannot succeed. Reloading loads the current notice and the
+// tab draft; consent must then be given again by the user.
+const consentChangedError =
+  "처리 안내가 바뀌었어요. 새로고침한 뒤 안내를 다시 확인해 주세요. 선택한 답변은 이 탭에서 이어 쓸 수 있어요.";
 type Location = {
   screen: Screen;
   step: number;
@@ -445,6 +450,12 @@ export default function App() {
             e.code === "INTERNAL_ERROR"));
       if (indeterminate) {
         setError(analysisConnectionError);
+      } else if (
+        e instanceof ApiResponseError &&
+        e.code === "CONSENT_REQUIRED"
+      ) {
+        setAccepted(false);
+        setError(consentChangedError);
       } else {
         setError(e instanceof Error ? e.message : "분석 중 문제가 생겼어요.");
         if (!(e instanceof ApiResponseError && e.code === "IN_PROGRESS")) {
@@ -975,9 +986,21 @@ export default function App() {
               ? language === "en"
                 ? "Your answers are still here. Check your internet connection and try again."
                 : error
-              : language === "en"
-                ? "Something went wrong. Check your connection or try again shortly."
-                : error}
+              : error === consentChangedError
+                ? language === "en"
+                  ? "The processing notice has changed. Reload the page and review the notice again. Your selected answers stay in this tab."
+                  : error
+                : language === "en"
+                  ? "Something went wrong. Check your connection or try again shortly."
+                  : error}
+            {error === consentChangedError && (
+              <button
+                className="text-button"
+                onClick={() => window.location.reload()}
+              >
+                {language === "en" ? "Reload page" : "새로고침"}
+              </button>
+            )}
           </div>
         )}
         {notice && (
