@@ -45,7 +45,8 @@ export const messages: Record<string, string> = {
   PROVIDER_FAILURE: "AI 처리에 실패했어요. 데모 결과로 대체하지 않았어요.",
   STORAGE_FAILURE: "저장소 처리에 실패했어요. 성공으로 기록하지 않았어요.",
   ORIGIN_DENIED: "허용되지 않은 요청 출처예요.",
-  CONSENT_REQUIRED: "현재 처리 안내 확인이 필요해요.",
+  CONSENT_REQUIRED:
+    "처리 안내가 바뀌었어요. 새로고침한 뒤 안내를 다시 확인해 주세요.",
   INTERNAL_ERROR: "요청을 처리하지 못했어요. 다시 시도해 주세요.",
   PUBLIC_DISABLED: "공개 운영은 아직 활성화할 수 없어요.",
   FAILED: "이전 요청이 실패했어요. 내용을 확인하고 새로 분석해 주세요.",

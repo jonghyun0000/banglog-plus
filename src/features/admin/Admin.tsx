@@ -763,8 +763,9 @@ export default function Admin() {
             <section className="admin-card">
               <h2>보관기간 관리</h2>
               <p>
-                비회원 기록 24시간, 회원 저장 기록 90일, 운영 기록 30일, 관리자
-                변경 이력 180일. 선택 답변 집계는 식별정보 없이 유지합니다.
+                비회원 기록 24시간(만료 후 하루 한 번 정리 때 삭제), 회원 저장
+                기록 90일, 운영 기록 30일, 관리자 변경 이력 180일. 선택 답변
+                집계는 식별정보 없이 유지합니다.
               </p>
               <button
                 className="button secondary"
