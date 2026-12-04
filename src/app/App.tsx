@@ -1262,7 +1262,8 @@ export default function App() {
                     서버 메모리는 재시작 시 없어져요. 분석 후 기록 삭제 버튼으로
                     직접 삭제할 수 있어요. 24시간이 지나면 기록에 접근할 수
                     없고, 그 뒤 하루 한 번 도는 정리 작업에서 서버에서 지워요.
-                    그래서 실제 삭제까지 최대 48시간이 걸릴 수 있어요.
+                    보통 만료 후 하루 안에 지워지지만, 정리 작업이 늦어지거나
+                    건너뛰어지면 더 걸릴 수 있어요.
                   </p>
                   <p>
                     접근 토큰은 브라우저 메모리에만 있어요. 새로고침하면 기록을
@@ -1335,8 +1336,8 @@ export default function App() {
             {config?.storage === "browser"
               ? t("분석 결과 · 새로고침하면 삭제")
               : language === "en"
-                ? "Temporary server storage · access ends after 24 hours, deleted within a day after"
-                : `${config?.storage === "database" ? "서버 DB" : "서버 메모리"} 임시 보관 · 24시간 뒤 접근 차단, 이후 하루 안에 삭제`}
+                ? "Temporary server storage · access ends after 24 hours, then deleted by a daily cleanup"
+                : `${config?.storage === "database" ? "서버 DB" : "서버 메모리"} 임시 보관 · 24시간 뒤 접근 차단, 이후 매일 정리 때 삭제`}
           </p>
         </section>
       )}

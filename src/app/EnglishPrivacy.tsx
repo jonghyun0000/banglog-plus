@@ -14,11 +14,12 @@ export function EnglishPrivacy() {
       </p>
       <p>
         You can access live session data for 24 hours. After that, a daily
-        cleanup deletes it from the server, so full deletion can take up to 48
-        hours. You can delete it yourself at any time while the session is open.
-        Reloading the page removes access to that session. Public pilot counts
-        contain no identifiers or free text and remain after individual records
-        are deleted.
+        cleanup deletes it from the server. This usually happens within a day,
+        but it can take longer if a cleanup runs late or is missed. You can
+        delete it yourself at any time while the session is open. Reloading the
+        page removes access to that session. Public pilot counts contain no
+        identifiers or free text and remain after individual records are
+        deleted.
       </p>
       <h2>Continuing in this tab</h2>
       <p>
