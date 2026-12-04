@@ -1233,12 +1233,13 @@ export default function App() {
                 </>
               ) : (
                 <>
-                  <h2>최대 24시간 임시 보관해요</h2>
+                  <h2>24시간 동안 임시 보관해요</h2>
                   <p>
                     메모리 모드는 서버 메모리에, DB 모드는 서버 DB에 보관해요.
                     서버 메모리는 재시작 시 없어져요. 분석 후 기록 삭제 버튼으로
-                    직접 삭제할 수 있어요. 만료된 기록은 1분 간격 정리
-                    대상이에요.
+                    직접 삭제할 수 있어요. 24시간이 지나면 기록에 접근할 수
+                    없고, 그 뒤 하루 한 번 도는 정리 작업에서 서버에서 지워요.
+                    그래서 실제 삭제까지 최대 48시간이 걸릴 수 있어요.
                   </p>
                   <p>
                     접근 토큰은 브라우저 메모리에만 있어요. 새로고침하면 기록을
@@ -1311,8 +1312,8 @@ export default function App() {
             {config?.storage === "browser"
               ? t("분석 결과 · 새로고침하면 삭제")
               : language === "en"
-                ? "Temporary server storage · up to 24 hours"
-                : `${config?.storage === "database" ? "서버 DB" : "서버 메모리"} 임시 보관 · 최대 24시간`}
+                ? "Temporary server storage · access ends after 24 hours, deleted within a day after"
+                : `${config?.storage === "database" ? "서버 DB" : "서버 메모리"} 임시 보관 · 24시간 뒤 접근 차단, 이후 하루 안에 삭제`}
           </p>
         </section>
       )}

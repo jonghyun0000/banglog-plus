@@ -13,10 +13,12 @@ export function EnglishPrivacy() {
         by default. Demo mode does not contact OpenAI.
       </p>
       <p>
-        Live session data is stored for up to 24 hours. You can delete it while
-        the session is open. Reloading the page removes access to that session.
-        Public pilot counts contain no identifiers or free text and remain after
-        individual records are deleted.
+        You can access live session data for 24 hours. After that, a daily
+        cleanup deletes it from the server, so full deletion can take up to 48
+        hours. You can delete it yourself at any time while the session is open.
+        Reloading the page removes access to that session. Public pilot counts
+        contain no identifiers or free text and remain after individual records
+        are deleted.
       </p>
       <h2>Continuing in this tab</h2>
       <p>
