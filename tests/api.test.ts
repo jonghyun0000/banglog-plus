@@ -1,6 +1,6 @@
 import { emptyDetails } from "../shared/questions.js";
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createApp } from "../server/routes/app.js";
 import { loadConfig } from "../server/config.js";
 import { defaultIntake, consentVersion } from "../shared/schema.js";
@@ -222,6 +222,193 @@ it("limits new sessions and disallowed origins", async () => {
       })
     ).statusCode,
   ).toBe(403);
+});
+const tossOrigins = [
+  "https://banglog-plus.apps.tossmini.com",
+  "https://banglog-plus.private-apps.tossmini.com",
+];
+it.each(tossOrigins)(
+  "allows configured Toss guest requests from %s",
+  async (origin) => {
+    const { app } = setup({ config: loadConfig({ ALLOWED_ORIGINS: origin }) });
+    const config = await app.inject({
+      url: "/api/config",
+      headers: { origin },
+    });
+    expect(config.json().consentVersion).toBe(consentVersion);
+    const stale = await app.inject({
+      method: "POST",
+      url: "/api/sessions",
+      headers: { origin },
+      payload: { noticeAccepted: true, consentVersion: "retired-version" },
+    });
+    expect(stale.statusCode).toBe(400);
+    expect(stale.json().code).toBe("CONSENT_REQUIRED");
+    const id = randomUUID();
+    for (const [method, url] of [
+      ["GET", "/api/config"],
+      ["POST", "/api/sessions"],
+      ["POST", "/api/analyses"],
+      ["POST", "/api/analyses/cancel"],
+      ["POST", `/api/analyses/${id}/feedback`],
+      ["POST", `/api/analyses/${id}/events`],
+      ["DELETE", "/api/session"],
+    ]) {
+      const response = await app.inject({
+        method: "OPTIONS",
+        url,
+        headers: {
+          origin,
+          "access-control-request-method": method,
+          "access-control-request-headers": "Authorization,Content-Type",
+        },
+      });
+      expect(response.statusCode).toBe(204);
+      expect(response.headers["access-control-allow-origin"]).toBe(origin);
+      expect(response.headers["access-control-allow-headers"]).toBe(
+        "Authorization,Content-Type",
+      );
+      expect(response.headers["access-control-allow-methods"]).toBe(method);
+      expect(
+        response.headers["access-control-allow-credentials"],
+      ).toBeUndefined();
+      expect(response.headers.vary).toBe("Origin");
+    }
+    const session = await app.inject({
+      method: "POST",
+      url: "/api/sessions",
+      headers: { origin },
+      payload: { noticeAccepted: true, consentVersion },
+    });
+    expect(session.statusCode).toBe(201);
+    expect(session.headers["access-control-allow-origin"]).toBe(origin);
+    expect(session.headers["set-cookie"]).toBeUndefined();
+    expect(
+      (
+        await app.inject({
+          method: "DELETE",
+          url: "/api/session",
+          headers: { origin },
+        })
+      ).statusCode,
+    ).toBe(401);
+    const removed = await app.inject({
+      method: "DELETE",
+      url: "/api/session",
+      headers: { origin, authorization: `Bearer ${session.json().token}` },
+    });
+    expect(removed.statusCode).toBe(204);
+  },
+);
+it("verifies the guest notice and separate photo consent before reading Toss photos", async () => {
+  const origin = tossOrigins[1];
+  const readPhoto = vi.fn(async () => ({
+    status: "analyzed" as const,
+    signs: [],
+    count: 1,
+  }));
+  const { app, repo } = setup({
+    config: loadConfig({ ALLOWED_ORIGINS: origin }),
+    readPhoto,
+  });
+  const token = "a".repeat(64);
+  await repo.createGuest(
+    createHash("sha256").update(token).digest("hex"),
+    "retired-version",
+  );
+  const staleHeaders = { origin, authorization: `Bearer ${token}` };
+  const payload = {
+    intake: defaultIntake,
+    idempotencyKey: randomUUID(),
+    photos: { consent: true, images: ["data:image/jpeg;base64,/9j/2Q=="] },
+  };
+  const stale = await app.inject({
+    method: "POST",
+    url: "/api/analyses",
+    headers: staleHeaders,
+    payload,
+  });
+  expect(stale.json().code).toBe("CONSENT_REQUIRED");
+  expect(
+    (
+      await app.inject({
+        method: "DELETE",
+        url: "/api/session",
+        headers: staleHeaders,
+      })
+    ).statusCode,
+  ).toBe(204);
+  const headers = { origin, ...(await session(app)) };
+  const missing = await app.inject({
+    method: "POST",
+    url: "/api/analyses",
+    headers,
+    payload: {
+      ...payload,
+      photos: { ...payload.photos, consent: false },
+    },
+  });
+  expect(missing.statusCode).toBe(400);
+  expect(readPhoto).not.toHaveBeenCalled();
+  const accepted = await app.inject({
+    method: "POST",
+    url: "/api/analyses",
+    headers,
+    payload,
+  });
+  expect(accepted.statusCode).toBe(200);
+  expect(accepted.json().photoAnalysis.status).toBe("analyzed");
+  expect(accepted.body).not.toContain("base64");
+  expect(readPhoto).toHaveBeenCalledTimes(1);
+});
+it("requires an explicitly enabled Toss origin and confines it to Korean guest routes", async () => {
+  const { app } = setup();
+  expect(
+    (
+      await app.inject({
+        url: "/api/config",
+        headers: { origin: tossOrigins[0] },
+      })
+    ).statusCode,
+  ).toBe(403);
+  const browser = "https://banglog-plus.vercel.app";
+  const { app: enabled } = setup({
+    config: loadConfig({
+      ALLOWED_ORIGINS: [browser, ...tossOrigins].join(","),
+    }),
+  });
+  for (const url of [
+    "/api/admin/session",
+    "/api/account/history",
+    "/api/cron/cleanup",
+    "/api/us/prices",
+    "/api/public/dashboard",
+  ]) {
+    const actual = await enabled.inject({
+      url,
+      headers: { origin: tossOrigins[0] },
+    });
+    expect(actual.statusCode).toBe(403);
+    expect(actual.headers["access-control-allow-origin"]).toBeUndefined();
+    const preflight = await enabled.inject({
+      method: "OPTIONS",
+      url,
+      headers: {
+        origin: tossOrigins[0],
+        "access-control-request-method": "GET",
+      },
+    });
+    expect(preflight.statusCode).toBe(403);
+  }
+  const normal = await enabled.inject({
+    method: "OPTIONS",
+    url: "/api/admin/login",
+    headers: { origin: browser, "access-control-request-method": "POST" },
+  });
+  expect(normal.statusCode).toBe(204);
+  expect(normal.headers["access-control-allow-headers"]).toContain(
+    "X-Admin-Request",
+  );
 });
 it("input and response never contain session token; personal data is masked", async () => {
   const { app, repo } = setup();

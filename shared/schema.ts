@@ -387,6 +387,7 @@ export const eventSchema = z.enum([
 ]);
 export type EventName = z.infer<typeof eventSchema>;
 export type AppConfig = {
+  consentVersion?: string;
   account?: {
     enabled: boolean;
     url: string;

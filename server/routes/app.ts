@@ -52,6 +52,30 @@ import { registerUsRepairGuide } from "./us-guide.js";
 import { registerUsRepairPhoto } from "./us-photo.js";
 import { registerUsPrices } from "./us-prices.js";
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
+const tossOrigins = new Set([
+  "https://banglog-plus.apps.tossmini.com",
+  "https://banglog-plus.private-apps.tossmini.com",
+]);
+
+// The configured Toss origins serve the Korean guest client only.
+function tossGuestMethod(url: string) {
+  const path = url.split("?", 1)[0];
+  switch (path) {
+    case "/api/config":
+      return "GET";
+    case "/api/session":
+      return "DELETE";
+    case "/api/sessions":
+    case "/api/analyses":
+    case "/api/analyses/cancel":
+      return "POST";
+    default:
+      return /^\/api\/analyses\/[0-9a-f-]{36}\/(?:events|feedback)$/.test(path)
+        ? "POST"
+        : undefined;
+  }
+}
+
 export function createApp(
   options: {
     config?: Config;
@@ -121,15 +145,27 @@ export function createApp(
       if (rates.size > 10000) throw new AppError("RATE_LIMIT", 429);
     }
   }
+  const allowedOrigins = new Set(
+    config.ALLOWED_ORIGINS.split(",").map((s) => s.trim()),
+  );
   app.addHook("onRequest", async (req, reply) => {
     reply
       .header("Cache-Control", "no-store")
       .header("X-Content-Type-Options", "nosniff")
       .header("Referrer-Policy", "no-referrer");
     const origin = req.headers.origin;
-    const allowed = config.ALLOWED_ORIGINS.split(",").map((s) => s.trim());
-    if (origin && !allowed.includes(origin))
+    if (origin && !allowedOrigins.has(origin))
       throw new AppError("ORIGIN_DENIED", 403);
+    const toss = origin !== undefined && tossOrigins.has(origin);
+    const guestMethod = toss ? tossGuestMethod(req.url) : undefined;
+    if (toss) {
+      const method =
+        req.method === "OPTIONS"
+          ? req.headers["access-control-request-method"]
+          : req.method;
+      if (!guestMethod || method !== guestMethod)
+        throw new AppError("ORIGIN_DENIED", 403);
+    }
     if (origin)
       reply
         .header("Access-Control-Allow-Origin", origin)
@@ -138,9 +174,14 @@ export function createApp(
       return reply
         .header(
           "Access-Control-Allow-Headers",
-          "Authorization,Content-Type,X-Guest-Token,X-Admin-Request",
+          toss
+            ? "Authorization,Content-Type"
+            : "Authorization,Content-Type,X-Guest-Token,X-Admin-Request",
         )
-        .header("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS")
+        .header(
+          "Access-Control-Allow-Methods",
+          guestMethod ?? "GET,POST,DELETE,OPTIONS",
+        )
         .code(204)
         .send();
     await limit(`all:${hash(clientIp(req))}`, 240, 60000);
@@ -276,6 +317,11 @@ export function createApp(
   app.post("/api/analyses", { bodyLimit: 1300000 }, async (req, reply) => {
     if (!state.ready) throw new AppError("CONFIG_NOT_READY", 503);
     const g = await guest(req);
+    if (
+      tossOrigins.has(req.headers.origin ?? "") &&
+      g.consentVersion !== consentVersion
+    )
+      throw new AppError("CONSENT_REQUIRED", 409);
     const body = analyzeRequestSchema.parse(req.body);
     const input = sanitizeIntake(body.intake);
     const responseLanguage = body.responseLanguage ?? "ko";
