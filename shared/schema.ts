@@ -377,7 +377,7 @@ export const analyzeRequestSchema = z
           : true,
     "사진 재분석과 기기 정보 확인의 입력을 확인해 주세요.",
   );
-export const consentVersion = "2026-12-02.v8";
+export const consentVersion = "2026-12-04.v9";
 export const eventSchema = z.enum([
   "start",
   "questions_complete",

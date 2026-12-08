@@ -84,6 +84,11 @@ type Screen =
   | "references";
 const analysisConnectionError =
   "입력한 내용은 이 화면에 남아 있어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
+// A tab opened before a notice update keeps sending the old consent version,
+// so retrying here cannot succeed. Reloading loads the current notice and the
+// tab draft; consent must then be given again by the user.
+const consentChangedError =
+  "처리 안내가 바뀌었어요. 새로고침한 뒤 안내를 다시 확인해 주세요. 선택한 답변은 이 탭에서 이어 쓸 수 있어요.";
 type Location = {
   screen: Screen;
   step: number;
@@ -445,6 +450,12 @@ export default function App() {
             e.code === "INTERNAL_ERROR"));
       if (indeterminate) {
         setError(analysisConnectionError);
+      } else if (
+        e instanceof ApiResponseError &&
+        e.code === "CONSENT_REQUIRED"
+      ) {
+        setAccepted(false);
+        setError(consentChangedError);
       } else {
         setError(e instanceof Error ? e.message : "분석 중 문제가 생겼어요.");
         if (!(e instanceof ApiResponseError && e.code === "IN_PROGRESS")) {
@@ -975,9 +986,21 @@ export default function App() {
               ? language === "en"
                 ? "Your answers are still here. Check your internet connection and try again."
                 : error
-              : language === "en"
-                ? "Something went wrong. Check your connection or try again shortly."
-                : error}
+              : error === consentChangedError
+                ? language === "en"
+                  ? "The processing notice has changed. Reload the page and review the notice again. Your selected answers stay in this tab."
+                  : error
+                : language === "en"
+                  ? "Something went wrong. Check your connection or try again shortly."
+                  : error}
+            {error === consentChangedError && (
+              <button
+                className="text-button"
+                onClick={() => window.location.reload()}
+              >
+                {language === "en" ? "Reload page" : "새로고침"}
+              </button>
+            )}
           </div>
         )}
         {notice && (
@@ -1233,12 +1256,14 @@ export default function App() {
                 </>
               ) : (
                 <>
-                  <h2>최대 24시간 임시 보관해요</h2>
+                  <h2>24시간 동안 임시 보관해요</h2>
                   <p>
                     메모리 모드는 서버 메모리에, DB 모드는 서버 DB에 보관해요.
                     서버 메모리는 재시작 시 없어져요. 분석 후 기록 삭제 버튼으로
-                    직접 삭제할 수 있어요. 만료된 기록은 1분 간격 정리
-                    대상이에요.
+                    직접 삭제할 수 있어요. 24시간이 지나면 기록에 접근할 수
+                    없고, 그 뒤 하루 한 번 도는 정리 작업에서 서버에서 지워요.
+                    보통 만료 후 하루 안에 지워지지만, 정리 작업이 늦어지거나
+                    건너뛰어지면 더 걸릴 수 있어요.
                   </p>
                   <p>
                     접근 토큰은 브라우저 메모리에만 있어요. 새로고침하면 기록을
@@ -1311,8 +1336,8 @@ export default function App() {
             {config?.storage === "browser"
               ? t("분석 결과 · 새로고침하면 삭제")
               : language === "en"
-                ? "Temporary server storage · up to 24 hours"
-                : `${config?.storage === "database" ? "서버 DB" : "서버 메모리"} 임시 보관 · 최대 24시간`}
+                ? "Temporary server storage · access ends after 24 hours, then deleted by a daily cleanup"
+                : `${config?.storage === "database" ? "서버 DB" : "서버 메모리"} 임시 보관 · 24시간 뒤 접근 차단, 이후 매일 정리 때 삭제`}
           </p>
         </section>
       )}

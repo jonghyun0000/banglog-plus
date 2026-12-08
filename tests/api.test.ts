@@ -174,6 +174,20 @@ it("expiry revokes access and cleanup deletes dependencies", async () => {
   expect(await repo.cleanup()).toBe(1);
   expect(repo.records.size).toBe(0);
 });
+it("a tab still sending the previous notice version is told to reload", async () => {
+  const { app } = setup();
+  const stale = await app.inject({
+    method: "POST",
+    url: "/api/sessions",
+    payload: { noticeAccepted: true, consentVersion: "2026-12-02.v8" },
+  });
+  expect(stale.statusCode).toBe(400);
+  expect(stale.json().code).toBe("CONSENT_REQUIRED");
+  expect(stale.json().message).toContain("새로고침");
+  expect(stale.json()).not.toHaveProperty("token");
+  expect(consentVersion).not.toBe("2026-12-02.v8");
+  await session(app);
+});
 it("requires notice, rejects forged fields and oversized input", async () => {
   const { app } = setup();
   expect(

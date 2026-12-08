@@ -317,10 +317,10 @@ export const english: Readonly<Record<string, string>> = {
     "The demo generates a sample result using rules, without contacting an AI provider.",
   "이 체험에서는 결과와 피드백을 페이지 메모리에 보관해요. 입력·결과·피드백을 서버로 전송하지 않아요.":
     "Demo results and feedback stay in page memory. Your inputs, results and feedback are not sent to a server.",
-  "입력·결과·피드백을 서버 DB에 최대 24시간 임시 보관해요.":
-    "Inputs, results and feedback are stored in the server database for up to 24 hours.",
-  "입력·결과·피드백은 서버 메모리에 최대 24시간, 또는 서버를 끌 때까지 임시 보관해요.":
-    "Inputs, results and feedback stay in server memory for up to 24 hours or until the server stops.",
+  "입력·결과·피드백을 서버 DB에 임시 보관해요. 24시간 뒤에는 접근할 수 없고, 이후 매일 도는 정리 작업에서 서버에서 지워요.":
+    "Inputs, results and feedback are stored temporarily in the server database. Access ends after 24 hours, and a later daily cleanup deletes them from the server.",
+  "입력·결과·피드백은 서버 메모리에 임시 보관해요. 24시간 뒤 또는 서버를 끌 때 접근할 수 없고, 이후 정리 때 지워요.":
+    "Inputs, results and feedback stay temporarily in server memory. Access ends after 24 hours or when the server stops, and they are deleted at the next cleanup.",
   "이용 중 직접 삭제할 수 있어요.": "You can delete this session during use.",
   "새로고침하면 분석 결과와 피드백은 지워져요. 피드백은 운영자에게 전달되지 않아요.":
     "Reloading clears the analysis result and feedback. Demo feedback is not sent to the operator.",
