@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { z } from "zod";
-import type { AppConfig } from "../shared/schema.js";
+import { consentVersion, type AppConfig } from "../shared/schema.js";
 const integer = (fallback: number) =>
   z.coerce.number().int().positive().default(fallback);
 const envSchema = z.object({
@@ -95,6 +95,7 @@ export function publicConfig(c: Config): AppConfig {
       blockers.push("PROVIDER_RETENTION_ACK 확인 필요");
   }
   return {
+    consentVersion,
     account: {
       enabled:
         c.MEMBER_HISTORY_ENABLED === "true" &&
