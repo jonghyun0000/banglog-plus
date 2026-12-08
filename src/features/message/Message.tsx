@@ -3,6 +3,7 @@ import { localizedRepairMessage } from "../../app/localized-message";
 import { englishRecipients } from "../analysis/ResultOverview";
 import type { Analysis, Intake } from "../../../shared/schema";
 import { SectionTitle, Button } from "../../components/ui/Elements";
+import type { PlatformAdapter } from "../../platform";
 import { api } from "../../app/api";
 import { DraftEditor } from "./DraftEditor";
 import { NextResponse } from "../analysis/NextResponse";
@@ -16,6 +17,8 @@ export function Message({
   onSave,
   onFeedback,
   onRepair,
+  platform,
+  recordCopy = true,
 }: {
   result: Analysis;
   input: Intake;
@@ -23,8 +26,10 @@ export function Message({
   onKind: (kind: Analysis["messageKind"]) => void;
   text: string;
   onChange: (text: string) => void;
-  onSave: () => void;
-  onFeedback: () => void;
+  onSave?: () => void;
+  onFeedback?: () => void;
+  platform?: PlatformAdapter;
+  recordCopy?: boolean;
   onRepair: () => void;
 }) {
   const { t, language } = useLanguage();
@@ -92,23 +97,34 @@ export function Message({
         )}
         onChange={onChange}
         label={language === "en" ? "Message to copy" : `${recipient} 보낼 문구`}
-        onCopied={() => {
-          void api.copied(result.analysisId).catch(() => {});
-        }}
+        platform={platform}
+        onCopied={
+          recordCopy
+            ? () => {
+                void api.copied(result.analysisId).catch(() => {});
+              }
+            : undefined
+        }
       />
-      <Button secondary onClick={onSave}>
-        {t("문구와 결과를 내 기록에 저장")}
-      </Button>
-      <p className="small save-help">
-        {t("로그인 후 동의하면 수정한 문구도 함께 보관해요.")}
-      </p>
+      {onSave && (
+        <>
+          <Button secondary onClick={onSave}>
+            {t("문구와 결과를 내 기록에 저장")}
+          </Button>
+          <p className="small save-help">
+            {t("로그인 후 동의하면 수정한 문구도 함께 보관해요.")}
+          </p>
+        </>
+      )}
       <Button secondary onClick={onRepair}>
         {t("수선 기록에 이 문구 가져오기")}
       </Button>
       {language === "ko" && <NextResponse result={result} />}
-      <button className="text-button" onClick={onFeedback}>
-        {t("도움이 됐는지 알려주기")}
-      </button>
+      {onFeedback && (
+        <button className="text-button" onClick={onFeedback}>
+          {t("도움이 됐는지 알려주기")}
+        </button>
+      )}
     </div>
   );
 }

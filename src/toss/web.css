@@ -1,0 +1,39 @@
+@import "../styles/tokens.css";
+@source "../";
+
+/* Keep the web page's typography and background under the TDS provider. */
+html body {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+
+html :is(input, select, textarea, button) {
+  font-family: inherit;
+}
+
+.button[data-banglog-button] {
+  height: auto;
+  min-height: 56px;
+  padding: 14px 18px;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.6;
+  border-radius: var(--radius);
+}
+
+.button[data-banglog-button] .tds-mobile-button__content {
+  display: contents;
+}
+
+.button.primary[data-banglog-button] {
+  --button-background-color: var(--blue);
+  --tds-paragraph-color: #fff;
+  background-color: var(--blue);
+}
+
+.button.secondary[data-banglog-button] {
+  --button-background-color: #eaf0fb;
+  --tds-paragraph-color: #1748b0;
+  background-color: #eaf0fb;
+}

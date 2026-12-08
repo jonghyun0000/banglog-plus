@@ -74,12 +74,14 @@ export function Questions({
   onChange,
   onNext,
   editing,
+  tossGuest = false,
 }: {
   input: Intake;
   step: number;
   onChange: (patch: Partial<Intake>) => void;
   onNext: (patch?: Partial<Intake>) => void;
   editing: boolean;
+  tossGuest?: boolean;
 }) {
   const { t, language } = useLanguage();
   const [autoAdvance, setAutoAdvance] = useState(true);
@@ -146,7 +148,7 @@ export function Questions({
     input.issue === "drain"
       ? drainQuestions[step as keyof typeof drainQuestions]
       : undefined;
-  const path = questionSteps(input);
+  const path = questionSteps(input, tossGuest);
   const phase =
     step === 6
       ? "자료·검토"
@@ -429,6 +431,23 @@ export function Questions({
           {choices("contact", t("집주인·관리 담당자에게 연락한 상태"), true)}
         </>
       )}
+      {step === 0 && tossGuest && ["mold", "surface"].includes(input.issue) && (
+        <details className="processing-notice">
+          <summary>가스 냄새·연기·감전 위험이 있나요?</summary>
+          <label className="field-label" htmlFor="optional-danger">
+            위험 신호 직접 입력
+          </label>
+          <textarea
+            id="optional-danger"
+            rows={2}
+            maxLength={240}
+            value={safetyDescription}
+            onChange={(e) =>
+              choose({ safety: "unknown", safetyDescription: e.target.value })
+            }
+          />
+        </details>
+      )}
       {step === 5 && (
         <fieldset className="safety-input">
           <legend>{t("지금 확인되는 위험 신호")}</legend>
@@ -541,6 +560,7 @@ export function Questions({
             </fieldset>
           )}
           {!danger &&
+            !tossGuest &&
             (language === "en" ? (
               <details>
                 <summary>Optional building lookup (Korean)</summary>

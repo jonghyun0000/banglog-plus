@@ -1,6 +1,10 @@
 import { makeAnalysis } from "../../shared/analysis";
 import { sanitizeIntake } from "../../shared/safety";
-import { feedbackSchema, intakeSchema } from "../../shared/schema";
+import {
+  consentVersion,
+  feedbackSchema,
+  intakeSchema,
+} from "../../shared/schema";
 import type {
   Analysis,
   AppConfig,
@@ -26,6 +30,7 @@ export function createBrowserDemo() {
     async config(): Promise<AppConfig> {
       return {
         ai: "mock",
+        consentVersion,
         storage: "browser",
         publicLaunch: false,
         retentionHours: 0,

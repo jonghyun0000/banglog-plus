@@ -1,17 +1,25 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from "react";
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>;
+export const ButtonRenderer = createContext<
+  ((props: ButtonProps) => ReactNode) | null
+>(null);
+
 export function Button({
-  children,
   secondary = false,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { secondary?: boolean }) {
-  return (
-    <button
-      className={secondary ? "button secondary" : "button primary"}
-      {...props}
-    >
-      {children}
-    </button>
-  );
+}: ButtonProps & { secondary?: boolean }) {
+  const renderButton = useContext(ButtonRenderer);
+  const attributes = {
+    className: secondary ? "button secondary" : "button primary",
+    ...props,
+  };
+  return renderButton ? renderButton(attributes) : <button {...attributes} />;
 }
 export function SectionTitle({
   eyebrow,

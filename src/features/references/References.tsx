@@ -29,7 +29,13 @@ export function ReferenceCards({ issue }: { issue?: Issue }) {
     </div>
   );
 }
-export function References({ onStart }: { onStart: () => void }) {
+export function References({
+  onStart,
+  tossGuest = false,
+}: {
+  onStart: () => void;
+  tossGuest?: boolean;
+}) {
   return (
     <>
       <SectionTitle
@@ -44,8 +50,10 @@ export function References({ onStart }: { onStart: () => void }) {
         <h2>벽지·장판은 무엇을 남길까요?</h2>
         <p>
           입주 당시 사진, 손상 위치와 크기, 교체 시기와 사용 기간, 부분 보수와
-          전체 교체의 견적을 구분해서 보관해요. 사진은 직접 보관하고, 이
-          데모에는 올리지 않아요.
+          전체 교체의 견적을 구분해서 보관해요.{" "}
+          {tossGuest
+            ? "사진은 기기 기록장에 보관할 수 있어요. 분석에 사용할 사진은 검토 화면에서 따로 선택하고 전송에 동의해 주세요."
+            : "사진은 직접 보관하고, 이 데모에는 올리지 않아요."}
         </p>
         <p>
           통상 마모와 별도 훼손을 구분해야 해요. 다른 사건의 인정 금액이나

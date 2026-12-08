@@ -16,6 +16,7 @@ type ServiceMenuProps = {
   onReferences?: () => void;
   connection?: ReactNode;
   showAdmin?: boolean;
+  guestOnly?: boolean;
 };
 
 export function ServiceMenu({
@@ -30,6 +31,7 @@ export function ServiceMenu({
   onReferences,
   connection,
   showAdmin = true,
+  guestOnly = false,
 }: ServiceMenuProps) {
   const { language } = useLanguage();
   const en = language === "en";
@@ -158,25 +160,27 @@ export function ServiceMenu({
             en ? "Browse repair precedents" : "수리 전 참고 판례 보기",
             onReferences,
           )}
-          <a
-            className="service-menu-original"
-            href="https://banglog-puce.vercel.app/"
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={dismissToTrigger}
-          >
-            <span>
-              <strong>{en ? "Open Banglog" : "방로그로 이동"}</strong>
-              <small>
-                {en
-                  ? "Move-in and move-out records · new tab"
-                  : "입주·퇴실 상태 기록 · 새 탭"}
-              </small>
-            </span>
-            <span aria-hidden="true" className="service-menu-outbound">
-              ↗
-            </span>
-          </a>
+          {!guestOnly && (
+            <a
+              className="service-menu-original"
+              href="https://banglog-puce.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={dismissToTrigger}
+            >
+              <span>
+                <strong>{en ? "Open Banglog" : "방로그로 이동"}</strong>
+                <small>
+                  {en
+                    ? "Move-in and move-out records · new tab"
+                    : "입주·퇴실 상태 기록 · 새 탭"}
+                </small>
+              </span>
+              <span aria-hidden="true" className="service-menu-outbound">
+                ↗
+              </span>
+            </a>
+          )}
           {showAdmin &&
             destination(
               en ? "Public dashboard" : "공개 관리자 화면",
@@ -188,7 +192,7 @@ export function ServiceMenu({
             onPrivacy,
             privacyHref,
           )}
-          <ShareGuide region={region} />
+          {!guestOnly && <ShareGuide region={region} />}
           {connection}
         </nav>
       )}

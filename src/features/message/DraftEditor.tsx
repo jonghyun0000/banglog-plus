@@ -2,7 +2,7 @@ import { useLanguage } from "../../app/language";
 import { useId, useRef, useState } from "react";
 import { Button } from "../../components/ui/Elements";
 import { personalizeMessage } from "./personalize";
-import { platform } from "../../platform";
+import { browserPlatform, type PlatformAdapter } from "../../platform";
 
 export function DraftEditor({
   text,
@@ -10,12 +10,14 @@ export function DraftEditor({
   onChange,
   onCopied,
   label = "보낼 문구",
+  platform = browserPlatform,
 }: {
   text: string;
   original: string;
   onChange: (text: string) => void;
   onCopied?: () => void;
   label?: string;
+  platform?: PlatformAdapter;
 }) {
   const { t, language } = useLanguage();
   const id = useId();

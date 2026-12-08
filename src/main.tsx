@@ -4,6 +4,16 @@ import { createRoot } from "react-dom/client";
 import App from "./app/App";
 import { LanguageProvider } from "./app/language";
 import "./styles/tokens.css";
+const UsRepairGuide = lazy(() =>
+  import("./features/jurisdiction/UsRepairGuide").then((module) => ({
+    default: module.UsRepairGuide,
+  })),
+);
+const Account = lazy(() =>
+  import("./features/account/Account").then((module) => ({
+    default: module.Account,
+  })),
+);
 const PublicAdmin = lazy(() => import("./features/admin/PublicAdmin"));
 const Admin = lazy(() => import("./features/admin/Admin"));
 createRoot(document.getElementById("root")!).render(
@@ -19,7 +29,7 @@ createRoot(document.getElementById("root")!).render(
         )
       ) : (
         <LanguageProvider>
-          <App />
+          <App Account={Account} UsRepairGuide={UsRepairGuide} />
         </LanguageProvider>
       )}
     </Suspense>

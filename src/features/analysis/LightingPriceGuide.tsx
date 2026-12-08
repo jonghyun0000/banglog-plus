@@ -86,8 +86,10 @@ const products: readonly LightingProduct[] = [
 
 export function LightingPriceGuide({
   lighting,
+  canOpenSource,
 }: {
   lighting: Intake["lighting"];
+  canOpenSource?: (url: string) => boolean;
 }) {
   const [selected, setSelected] = useState("");
   const choices = products.filter(
@@ -129,11 +131,14 @@ export function LightingPriceGuide({
             <p className="small">제품 참고가 · 2026.11.12 조사 자료</p>
             <p>제품 예시 {product.example}</p>
             <p>확인할 규격 {product.specs}</p>
-            {product.listing && (
-              <a href={product.listing.url} target="_blank" rel="noreferrer">
-                상품번호 {product.listing.id} 확인 ↗
-              </a>
-            )}
+            {product.listing &&
+              (canOpenSource && !canOpenSource(product.listing.url) ? (
+                <p className="small">참고 상품번호 {product.listing.id}</p>
+              ) : (
+                <a href={product.listing.url} target="_blank" rel="noreferrer">
+                  상품번호 {product.listing.id} 확인 ↗
+                </a>
+              ))}
             <p className="small">
               제품가에 공임·출장비는 포함되지 않아요.{" "}
               {product.form === "integrated"

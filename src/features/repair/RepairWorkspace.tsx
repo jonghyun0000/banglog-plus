@@ -3,6 +3,7 @@ import {
   guideFields,
   mergeRepairGuide,
   prepareRepairFollowup,
+  type RepairGuide,
   type RepairImport,
 } from "../../../shared/repair-guide";
 import { intakeIssueName, type Intake } from "../../../shared/schema";
@@ -36,21 +37,33 @@ import {
   validateFile,
 } from "./store";
 import { Button } from "../../components/ui/Elements";
+import { browserPlatform, type PlatformAdapter } from "../../platform";
 import "./repair.css";
 const statuteCount = repairLegalReviews.filter((r) => r.statuteEvidence).length;
 const mediationCount = repairLegalReviews.filter((r) =>
   r.id.startsWith("repair-adr-"),
 ).length;
 
-function Attachment({ file, name }: { file: Blob; name: string }) {
+function Attachment({
+  file,
+  name,
+  saveFile,
+}: {
+  file: Blob;
+  name: string;
+  saveFile?: PlatformAdapter["saveFile"];
+}) {
   const media = useRef<HTMLImageElement & HTMLVideoElement>(null);
   const link = useRef<HTMLAnchorElement>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
   useEffect(() => {
+    if (!media.current && !link.current) return;
     const u = URL.createObjectURL(file);
     if (media.current) media.current.src = u;
     if (link.current) link.current.href = u;
     return () => URL.revokeObjectURL(u);
-  }, [file]);
+  }, [file, saveFile]);
   return (
     <div>
       {file.type.startsWith("image/") ? (
@@ -60,9 +73,34 @@ function Attachment({ file, name }: { file: Blob; name: string }) {
       ) : (
         <p>PDF 문서 · {name}</p>
       )}
-      <a ref={link} download={name}>
-        파일 내려받기: {name}
-      </a>
+      {saveFile ? (
+        <button
+          type="button"
+          disabled={exporting}
+          onClick={async () => {
+            setExporting(true);
+            setExportFailed(false);
+            try {
+              await saveFile(file, name);
+            } catch {
+              setExportFailed(true);
+            } finally {
+              setExporting(false);
+            }
+          }}
+        >
+          파일 저장·공유: {name}
+        </button>
+      ) : (
+        <a ref={link} download={name}>
+          파일 내려받기: {name}
+        </a>
+      )}
+      {exportFailed && (
+        <p role="alert">
+          파일 저장·공유 화면을 열지 못했어요. 다시 시도해 주세요.
+        </p>
+      )}
     </div>
   );
 }
@@ -70,10 +108,14 @@ export function RepairWorkspace({
   request,
   onDismissImport,
   onFollowup,
+  onOpenGuide,
+  platform = browserPlatform,
 }: {
   request: RepairImport | null;
   onDismissImport: () => void;
   onFollowup: (input: Intake, recordId: string) => void;
+  onOpenGuide?: (guide: RepairGuide, recordId: string) => void;
+  platform?: PlatformAdapter;
 }) {
   const [records, setRecords] = useState<RepairRecord[]>([]);
   const [record, setRecord] = useState<RepairRecord | null>(null);
@@ -364,7 +406,11 @@ export function RepairWorkspace({
           .map((a) => (
             <div key={a.id} className="repair-file">
               {files.get(a.id) ? (
-                <Attachment file={files.get(a.id)!} name={a.name} />
+                <Attachment
+                  file={files.get(a.id)!}
+                  name={a.name}
+                  saveFile={platform.saveFile}
+                />
               ) : (
                 <p>파일을 찾지 못했어요: {a.name}</p>
               )}
@@ -419,14 +465,25 @@ export function RepairWorkspace({
         </p>
         <details>
           <summary>기록·파일 보관 안내</summary>
-          <p>
-            이 기기의 브라우저에만 보관해요. 기존 회원 기록과 별개이며 다른
-            기기로 동기화되지 않아요. 서버·GPT·상대방에게 전송하지 않아요. 공용
-            기기에서는 사용 후 삭제해 주세요. 브라우저 데이터 삭제·기기 변경 시
-            사라질 수 있으니 중요한 파일은 원본을 별도 보관하세요. 파일당 20MB,
-            기록당 30개·100MB까지예요. 첨부를 열 때 얼굴·주소 등 불필요한 정보가
-            없는지 확인하세요.
-          </p>
+          {platform.name === "toss" ? (
+            <p>
+              저장에 동의하고 ‘이 기기에 기록 저장’을 누르면 기록과 첨부파일이
+              이 기기의 미니앱에 보관돼요. 기록장에 첨부한 파일은 서버나 AI에
+              전송하지 않아요. 수선 기록장에는 자동 만료 기간이 없어요.
+              기록장에서 직접 삭제할 수 있고, 앱 데이터 삭제나 기기 변경으로
+              사라질 수 있어요. 중요한 파일은 원본을 따로 보관하세요. 파일당
+              20MB, 기록당 30개·100MB까지 첨부할 수 있어요.
+            </p>
+          ) : (
+            <p>
+              이 기기의 브라우저에만 보관해요. 기존 회원 기록과 별개이며 다른
+              기기로 동기화되지 않아요. 서버·GPT·상대방에게 전송하지 않아요.
+              공용 기기에서는 사용 후 삭제해 주세요. 브라우저 데이터 삭제·기기
+              변경 시 사라질 수 있으니 중요한 파일은 원본을 별도 보관하세요.
+              파일당 20MB, 기록당 30개·100MB까지예요. 첨부를 열 때 얼굴·주소 등
+              불필요한 정보가 없는지 확인하세요.
+            </p>
+          )}
         </details>
         {error && (
           <p role="alert" className="error">
@@ -777,13 +834,18 @@ export function RepairWorkspace({
                   "관련 계약 특약 (없음·모름도 입력 가능)",
                   "textarea",
                 )}
-                <MoveOutDraft key={record.id} record={record} />
+                <MoveOutDraft
+                  key={record.id}
+                  record={record}
+                  platform={platform}
+                />
                 {field("quote", "견적 금액·항목", "textarea")}
                 {uploads("quote")}
                 {field("paidAmount", "실제 지출 금액·일자", "textarea")}
                 {uploads("receipt")}
                 {field("contractorOpinion", "업체 소견·확인일", "textarea")}
                 <InspectionChecklist
+                  platform={platform}
                   selected={record.inspectionQuestions}
                   onChange={(keys) => patch({ inspectionQuestions: keys })}
                 />
@@ -859,7 +921,7 @@ export function RepairWorkspace({
                   secondary
                   onClick={async () => {
                     try {
-                      await navigator.clipboard.writeText(repairText(record));
+                      await platform.copy(repairText(record));
                       setMessage(
                         "기록 내용을 복사했어요. 첨부파일은 포함되지 않아요.",
                       );
@@ -880,13 +942,31 @@ export function RepairWorkspace({
                 </p>
                 {repairLegalReviews.map((r) => (
                   <p key={r.id}>
-                    <a
-                      href={sourceLink(r.url)}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {r.title} ↗
-                    </a>
+                    {platform.name === "toss" ? (
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={async () => {
+                          try {
+                            await platform.openSource(sourceLink(r.url));
+                          } catch {
+                            setError(
+                              "공식 출처를 열지 못했어요. 잠시 후 다시 시도해 주세요.",
+                            );
+                          }
+                        }}
+                      >
+                        {r.title} ↗
+                      </button>
+                    ) : (
+                      <a
+                        href={sourceLink(r.url)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {r.title} ↗
+                      </a>
+                    )}
                     <br />
                     <small>
                       {repairReviewLabel(r)} · 확인 {r.checkedAt}
@@ -947,6 +1027,20 @@ export function RepairWorkspace({
                     </p>
                     <h3>연락 문구 초안</h3>
                     <pre>{guide.draft}</pre>
+                    {onOpenGuide && (
+                      <>
+                        <Button
+                          secondary
+                          disabled={dirty || busy}
+                          onClick={() => onOpenGuide(guide, record.id)}
+                        >
+                          전체 안내와 근거 다시 보기
+                        </Button>
+                        {dirty && (
+                          <p>기록을 저장하면 전체 안내를 다시 열 수 있어요.</p>
+                        )}
+                      </>
+                    )}
                   </details>
                 ))}
                 {record.guides.at(-1)!.result.status !== "safety_priority" && (

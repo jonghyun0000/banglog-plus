@@ -24,9 +24,18 @@ function initialLanguage(): Language {
   }
 }
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, changeLanguage] = useState(initialLanguage);
+export function LanguageProvider({
+  children,
+  fixedLanguage,
+}: {
+  children: ReactNode;
+  fixedLanguage?: Language;
+}) {
+  const [language, changeLanguage] = useState(
+    () => fixedLanguage ?? initialLanguage(),
+  );
   function setLanguage(next: Language) {
+    if (fixedLanguage) return;
     const url = new URL(window.location.href);
     if (url.searchParams.has("lang")) {
       url.searchParams.set("lang", next);
@@ -40,12 +49,13 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       language === "en"
         ? "Banglog Plus · Rental repair guide"
         : "방로그 Plus · 세입자를 위한 수리 가이드";
+    if (fixedLanguage) return;
     try {
       localStorage.setItem(preferenceKey, language);
     } catch {
       // Language switching also works with storage disabled.
     }
-  }, [language]);
+  }, [language, fixedLanguage]);
   return (
     <LanguageContext.Provider value={{ language, setLanguage }}>
       {children}

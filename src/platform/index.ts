@@ -1,7 +1,9 @@
 export interface PlatformAdapter {
   name: "browser" | "toss";
   copy(text: string): Promise<void>;
-  openSource(url: string): void;
+  canOpenSource?(url: string): boolean;
+  openSource(url: string): void | Promise<void>;
+  saveFile?(file: Blob, name: string): Promise<void>;
   back(): void;
 }
 export const browserPlatform: PlatformAdapter = {
@@ -19,7 +21,7 @@ export const browserPlatform: PlatformAdapter = {
     window.history.back();
   },
 };
-// Toss bridge is supplied only after SDK/version/appName/device capabilities are verified.
+// Supply the native bridge from the Toss entry so the web bundle stays independent.
 export function createTossPlatform(
   verifiedBridge: Omit<PlatformAdapter, "name">,
 ): PlatformAdapter {
