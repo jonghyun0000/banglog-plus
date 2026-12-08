@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { platform } from "../../platform";
+import { browserPlatform, type PlatformAdapter } from "../../platform";
 
 const inspectionItems = [
   ["cause", "어떤 원인을 확인했고, 어떤 방법으로 점검하셨나요?"],
@@ -17,8 +17,10 @@ export type InspectionKey = (typeof inspectionItems)[number][0];
 export function InspectionChecklist({
   selected,
   onChange,
+  platform = browserPlatform,
 }: {
   selected: InspectionKey[];
+  platform?: PlatformAdapter;
   onChange: (keys: InspectionKey[]) => void;
 }) {
   const id = useId();

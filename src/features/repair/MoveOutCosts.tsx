@@ -8,6 +8,7 @@ import {
   type RepairRecord,
 } from "../../../shared/repair";
 import { DraftEditor } from "../message/DraftEditor";
+import type { PlatformAdapter } from "../../platform";
 
 export function MoveOutCosts({
   record,
@@ -120,7 +121,13 @@ export function MoveOutCosts({
   );
 }
 
-export function MoveOutDraft({ record }: { record: RepairRecord }) {
+export function MoveOutDraft({
+  record,
+  platform,
+}: {
+  record: RepairRecord;
+  platform?: PlatformAdapter;
+}) {
   const [open, setOpen] = useState(false);
   const original = moveOutMessage(record);
   const [draft, setDraft] = useState({ original, text: original });
@@ -137,6 +144,7 @@ export function MoveOutDraft({ record }: { record: RepairRecord }) {
           text={draft.original === original ? draft.text : original}
           onChange={(text) => setDraft({ original, text })}
           label="보낼 퇴실 비용 문구"
+          platform={platform}
         />
       )}
     </details>

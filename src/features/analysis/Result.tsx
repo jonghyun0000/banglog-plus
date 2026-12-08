@@ -1,3 +1,4 @@
+import type { PlatformAdapter } from "../../platform";
 import { sourceLink } from "../../../shared/source-link";
 import {
   InspectionChecklist,
@@ -28,6 +29,7 @@ export function Result({
   intake,
   showOverview = true,
   readOnly = false,
+  platform,
   onPhotoConfirm,
   onPhotoRetry,
   photoBusy,
@@ -44,13 +46,14 @@ export function Result({
   intake: Intake;
   showOverview?: boolean;
   readOnly?: boolean;
+  platform?: PlatformAdapter;
   onPhotoConfirm?: (device: PhotoDevice) => void;
   onPhotoRetry?: () => void;
   photoBusy: boolean;
   onMessage: () => void;
   onEdit: () => void;
-  onFeedback: () => void;
-  onSave: () => void;
+  onFeedback?: () => void;
+  onSave?: () => void;
   onRepair: () => void;
   onOpenRepair: () => void;
   inspectionQuestions: InspectionKey[];
@@ -108,7 +111,10 @@ export function Result({
           lighting={intake.lighting}
         />
       ) : (
-        <RepairCostExamples examples={costCases} />
+        <RepairCostExamples
+          canOpenSource={platform?.canOpenSource}
+          examples={costCases}
+        />
       )}
       {supported ? (
         <section className="result-detail-grid" aria-labelledby="result-steps">
@@ -171,6 +177,7 @@ export function Result({
               }
             />
             <InspectionChecklist
+              platform={platform}
               selected={inspectionQuestions}
               onChange={onInspectionQuestions}
             />
@@ -305,15 +312,19 @@ export function Result({
                   이 상황을 수선 기록으로 이어가기
                 </Button>
               )}
-              <Button secondary onClick={onSave}>
-                내 기록에 저장
-              </Button>
+              {onSave && (
+                <Button secondary onClick={onSave}>
+                  내 기록에 저장
+                </Button>
+              )}
               <button className="text-button" onClick={onOpenRepair}>
                 수선 요청·퇴실 기록장
               </button>
             </div>
             <p className="small">
-              로그인 후 저장하면 나중에도 다시 볼 수 있어요.
+              {onSave
+                ? "로그인 후 저장하면 나중에도 다시 볼 수 있어요."
+                : "기기에 저장한 안내는 수선 요청·퇴실 기록장에서 다시 볼 수 있어요."}
             </p>
           </div>
         )}
@@ -325,7 +336,7 @@ export function Result({
           </p>
         ))}
       </div>
-      {!readOnly && (
+      {!readOnly && onFeedback && (
         <>
           <p className="small">
             문제가 있으면 의견을 남겨주세요. 안내가 이상해도 실제 수리나 비용

@@ -85,11 +85,18 @@ export function drainEscalation(i: Intake) {
     d.overflow === "yes"
   );
 }
-export function questionSteps(i: Intake): number[] {
+export function questionSteps(
+  i: Intake,
+  optionalLowRiskSafety = false,
+): number[] {
   const d = i.drain ?? defaultDrain;
   return [
     0,
-    5,
+    ...(optionalLowRiskSafety &&
+    ["mold", "surface"].includes(i.issue) &&
+    !hasDanger(i)
+      ? []
+      : [5]),
     ...(isLightingIssue(i) ? [lightingStep] : []),
     ...(i.issue === "drain"
       ? [
@@ -108,8 +115,13 @@ export function questionSteps(i: Intake): number[] {
   ];
 }
 
-export function adjacentQuestion(i: Intake, step: number, direction: 1 | -1) {
-  const steps = questionSteps(i);
+export function adjacentQuestion(
+  i: Intake,
+  step: number,
+  direction: 1 | -1,
+  optionalLowRiskSafety = false,
+) {
+  const steps = questionSteps(i, optionalLowRiskSafety);
   const index = steps.indexOf(step);
   return steps[index + direction] ?? (direction === 1 ? 6 : 0);
 }

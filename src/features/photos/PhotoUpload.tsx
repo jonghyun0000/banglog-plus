@@ -7,10 +7,12 @@ export function PhotoUpload({
   images,
   onChange,
   onBusy,
+  pickPhotos,
 }: {
   images: string[];
   onChange: (images: string[]) => void;
   onBusy: (busy: boolean) => void;
+  pickPhotos?: (source: "camera" | "album", limit: number) => Promise<File[]>;
 }) {
   const [errors, setErrors] = useState<{ name: string; reason: string }[]>([]);
   const [overLimit, setOverLimit] = useState(0);
@@ -25,8 +27,8 @@ export function PhotoUpload({
     };
   }, []);
 
-  async function select(files: File[]) {
-    if (!files.length || inFlight.current) return;
+  async function select(selection: File[] | (() => Promise<File[]>)) {
+    if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     onBusy(true);
@@ -36,6 +38,8 @@ export function PhotoUpload({
     const rejected: typeof errors = [];
     let skipped = 0;
     try {
+      const files =
+        typeof selection === "function" ? await selection() : selection;
       // Decode one at a time to limit peak memory on phones. A failed file does
       // not use a slot or discard a previously prepared photo.
       for (const [index, file] of files.entries()) {
@@ -61,6 +65,15 @@ export function PhotoUpload({
         setErrors(rejected);
         setOverLimit(skipped);
       }
+    } catch {
+      if (mounted.current)
+        setErrors([
+          {
+            name: "",
+            reason:
+              "사진을 가져오지 못했어요. 권한을 확인하거나 사진 없이 계속해 주세요.",
+          },
+        ]);
     } finally {
       inFlight.current = false;
       if (mounted.current) {
@@ -83,42 +96,70 @@ export function PhotoUpload({
       <p id="photo-limits" className="small">
         {t("JPG·PNG·WebP, 한 장당 15MB 이하")}
       </p>
-      <label className="photo-file-label">
-        {t("앨범에서 선택")}
-        <input
-          aria-label={t("문제 사진 선택")}
-          aria-describedby="photo-limits"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          multiple
-          disabled={busy || images.length >= 3}
-          onChange={(e) => {
-            void select(Array.from(e.target.files ?? []));
-            e.target.value = "";
-          }}
-        />
-      </label>
-      <label className="photo-file-label">
-        {t("카메라로 촬영")}
-        <input
-          aria-label={t("문제 사진 촬영")}
-          aria-describedby="photo-limits"
-          type="file"
-          accept="image/*"
-          capture="environment"
-          disabled={busy || images.length >= 3}
-          onChange={(e) => {
-            void select(Array.from(e.target.files ?? []));
-            e.target.value = "";
-          }}
-        />
-      </label>
+      {pickPhotos ? (
+        <div className="native-photo-actions">
+          <button
+            type="button"
+            disabled={busy || images.length >= 3}
+            onClick={() =>
+              void select(() => pickPhotos("album", 3 - images.length))
+            }
+          >
+            앨범에서 선택
+          </button>
+          <button
+            type="button"
+            disabled={busy || images.length >= 3}
+            onClick={() => void select(() => pickPhotos("camera", 1))}
+          >
+            카메라로 촬영
+          </button>
+        </div>
+      ) : (
+        <>
+          <label className="photo-file-label">
+            {t("앨범에서 선택")}
+            <input
+              aria-label={t("문제 사진 선택")}
+              aria-describedby="photo-limits"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              disabled={busy || images.length >= 3}
+              onChange={(e) => {
+                void select(Array.from(e.target.files ?? []));
+                e.target.value = "";
+              }}
+            />
+          </label>
+          <label className="photo-file-label">
+            {t("카메라로 촬영")}
+            <input
+              aria-label={t("문제 사진 촬영")}
+              aria-describedby="photo-limits"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              disabled={busy || images.length >= 3}
+              onChange={(e) => {
+                void select(Array.from(e.target.files ?? []));
+                e.target.value = "";
+              }}
+            />
+          </label>
+        </>
+      )}
       {busy && <p role="status">{t("사진 크기를 줄이고 있어요…")}</p>}
       {(errors.length > 0 || overLimit > 0) && (
         <div role="alert" className="error">
           {errors.map(({ name, reason }, index) => (
             <p key={index}>
-              <strong>{name}</strong> · {t(reason)}
+              {name && (
+                <>
+                  <strong>{name}</strong> ·{" "}
+                </>
+              )}
+              {t(reason)}
             </p>
           ))}
           {overLimit > 0 && (

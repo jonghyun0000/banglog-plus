@@ -4,9 +4,11 @@ import { formatRepairBudget, type RepairCostEntry } from "./repair-cost-cases";
 function RepairCostList({
   items,
   label,
+  canOpenSource,
 }: {
   items: RepairCostEntry[];
   label: string;
+  canOpenSource?: (url: string) => boolean;
 }) {
   return (
     <ul className="repair-cost-list" role="list" aria-label={label}>
@@ -29,14 +31,18 @@ function RepairCostList({
                 : item.priceLabel}
             </p>
             <p>{item.work}</p>
-            <a
-              href={item.source}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={`${item.title} ${sourceName} 원문 보기 (새 탭)`}
-            >
-              {sourceName} 원문 보기 ↗
-            </a>
+            {canOpenSource && !canOpenSource(item.source) ? (
+              <small>자료 출처 · {sourceName}</small>
+            ) : (
+              <a
+                href={item.source}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`${item.title} ${sourceName} 원문 보기 (새 탭)`}
+              >
+                {sourceName} 원문 보기 ↗
+              </a>
+            )}
           </li>
         );
       })}
@@ -46,8 +52,10 @@ function RepairCostList({
 
 export function RepairCostExamples({
   examples,
+  canOpenSource,
 }: {
   examples: RepairCostEntry[];
+  canOpenSource?: (url: string) => boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const more = useRef<HTMLButtonElement>(null);
@@ -66,7 +74,11 @@ export function RepairCostExamples({
         공개 예산·참고 견적은 작업 범위에 따라 달라요. 실제 결제액과 누가
         냈는지는 확인되지 않았어요.
       </p>
-      <RepairCostList items={examples.slice(0, 3)} label="비슷한 수리비 자료" />
+      <RepairCostList
+        canOpenSource={canOpenSource}
+        items={examples.slice(0, 3)}
+        label="비슷한 수리비 자료"
+      />
       {additional.length > 0 && (
         <>
           <button
@@ -89,7 +101,11 @@ export function RepairCostExamples({
                 <button className="text-button">닫기</button>
               </form>
             </div>
-            <RepairCostList items={additional} label="추가 관련 견적과 사례" />
+            <RepairCostList
+              canOpenSource={canOpenSource}
+              items={additional}
+              label="추가 관련 견적과 사례"
+            />
           </dialog>
         </>
       )}

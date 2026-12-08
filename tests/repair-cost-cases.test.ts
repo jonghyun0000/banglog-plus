@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { tossSourceUrl } from "../src/toss/source-url";
 import { defaultDrain, defaultIntake } from "../shared/schema";
 import {
   repairCostCases,
@@ -118,4 +119,27 @@ test("safety, active overflow and unsupported requests suppress the cost section
       "complete",
     ),
   ).toEqual([]);
+});
+
+test("Toss opens exact cited cases and guides, keeping commercial destinations as attribution", () => {
+  const portfolio =
+    "https://soomgo.com/portfolio/detail/691bce609e4d7ee0b1a5b2ce";
+  const guide = "https://soomgo.com/blog/interior/부분도배비용-2/";
+  expect(tossSourceUrl(portfolio)).toBe(portfolio);
+  expect(tossSourceUrl(guide)).toBe(new URL(guide).href);
+  expect(tossSourceUrl(new URL(guide).href)).toBe(new URL(guide).href);
+  for (const url of [
+    portfolio + "?next=/request",
+    portfolio + "#booking",
+    portfolio.replace("5b2ce", "5b2cf"),
+    portfolio.replace("https:", "http:"),
+    portfolio.replace("soomgo.com", "soomgo.com.example.org"),
+    "https://soomgo.com/request",
+    "https://ssg.com/",
+    "https://www.shinhwaplumbing.co.kr/pricing",
+    "https://jipolcare.com/gompangi/",
+    "https://jobs.daangn.com/",
+  ]) {
+    expect(tossSourceUrl(url), url).toBeNull();
+  }
 });

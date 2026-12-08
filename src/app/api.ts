@@ -9,10 +9,21 @@ import type {
 } from "../../shared/schema";
 import { analysisSchema, consentVersion } from "../../shared/schema";
 const browserOnly =
-  import.meta.env.MODE === "hosted" &&
-  import.meta.env.VITE_CONNECTED_MODE !== "true";
+  (import.meta.env.MODE === "hosted" &&
+    import.meta.env.VITE_CONNECTED_MODE !== "true") ||
+  (import.meta.env.MODE === "toss" && !import.meta.env.VITE_API_BASE_URL);
 let token: string | null = null;
 const base = import.meta.env.VITE_API_BASE_URL ?? "";
+export function isTossServerReady(config: AppConfig | null): boolean {
+  return (
+    config?.ready === true &&
+    config.consentVersion === consentVersion &&
+    (config.ai === "live" || config.ai === "mock") &&
+    (config.storage === "database" || config.storage === "memory") &&
+    Number.isFinite(config.retentionHours) &&
+    config.retentionHours > 0
+  );
+}
 export class ApiResponseError extends Error {
   constructor(
     message: string,
